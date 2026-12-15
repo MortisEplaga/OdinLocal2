@@ -1,7 +1,7 @@
 ﻿using ComponentFactory.Krypton.Toolkit;
 using System;
 
-namespace Odin.Planning.Passport
+namespace Odin.Warehouse.Movements
 {
     public partial class frm_EditMSDBaking : KryptonForm
     {

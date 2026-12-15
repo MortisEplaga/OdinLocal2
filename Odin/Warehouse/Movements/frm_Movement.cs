@@ -823,8 +823,15 @@ namespace Odin.Warehouse.Movements
         {
             using (var sqlConn = new SqlConnection(sConnStr))
             using (var sqlComm = new SqlCommand(
-                "SELECT TOP 1 ISNULL(AllowMovement, 0) FROM [dbo].[STO_MSDBaking] WHERE labelid = @labelid ORDER BY id DESC",
-                sqlConn))
+                @"SELECT TOP 1
+                    CASE
+                        WHEN ISNULL(AllowMovement, 0) = 1 THEN 1
+                        WHEN GETDATE() > expdate THEN 1
+                        ELSE 0
+                    END
+                FROM[dbo].[STO_MSDBaking]
+                WHERE labelid = @labelid
+                ORDER BY id DESC", sqlConn))
             {
                 sqlComm.Parameters.AddWithValue("@labelid", labelId);
                 sqlConn.Open();

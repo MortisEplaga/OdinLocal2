@@ -1,4 +1,4 @@
-﻿namespace Odin.Planning.Passport
+﻿namespace Odin.Warehouse.Movements
 {
     partial class frm_EditMSDBaking
     {

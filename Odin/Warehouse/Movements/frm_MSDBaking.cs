@@ -8,7 +8,7 @@ using System.Data.SqlClient;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace Odin.Planning.Passport
+namespace Odin.Warehouse.Movements
 {
     public partial class frm_MSDBaking : BaseForm
     {
@@ -454,6 +454,14 @@ namespace Odin.Planning.Passport
         private void btn_Refresh_Click(object sender, EventArgs e)
         {
             RefreshGrid();
+        }
+
+        private void btn_FloorLifeCalc_Click(object sender, EventArgs e)
+        {
+            using (var frm = new frm_FloorLifeCalc())
+            {
+                frm.ShowDialog(this);
+            }
         }
 
         private void btn_EditCom_Click(object sender, EventArgs e)

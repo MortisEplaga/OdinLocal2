@@ -1,4 +1,4 @@
-﻿namespace Odin.Planning.Passport
+﻿namespace Odin.Warehouse.Movements
 {
     partial class frm_MSDBaking
     {
@@ -30,7 +30,7 @@
         {
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frm_MSDBaking));
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             this.kryptonManager1 = new ComponentFactory.Krypton.Toolkit.KryptonManager(this.components);
             this.imageListSmall = new System.Windows.Forms.ImageList(this.components);
             this.miniToolStrip = new System.Windows.Forms.BindingNavigator(this.components);
@@ -54,6 +54,20 @@
             this.btn_Refresh = new ComponentFactory.Krypton.Toolkit.ButtonSpecAny();
             this.btn_Clear = new ComponentFactory.Krypton.Toolkit.ButtonSpecAny();
             this.gv_Comments = new ComponentFactory.Krypton.Toolkit.KryptonDataGridView();
+            this.cn_cid = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_labelid = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_article = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_artid = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_typeid = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_typename = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_secname = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_qty = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_createdat = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_expdate = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Progress = new AdvancedDataGridView.DataGridViewProgressColumn();
+            this.cn_temperature = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_editby = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.cn_allowmovement = new System.Windows.Forms.DataGridViewCheckBoxColumn();
             this.mnu_CLines = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.mni_FilterForC = new System.Windows.Forms.ToolStripTextBox();
             this.mni_SearchC = new System.Windows.Forms.ToolStripMenuItem();
@@ -79,20 +93,7 @@
             this.kryptonSplitContainer1 = new ComponentFactory.Krypton.Toolkit.KryptonSplitContainer();
             this.bs_Comments = new Odin.Global_Classes.SyncBindingSource();
             this.kryptonDockingManager1 = new ComponentFactory.Krypton.Docking.KryptonDockingManager();
-            this.cn_cid = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_labelid = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_article = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_artid = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_typeid = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_typename = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_secname = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_qty = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_createdat = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_expdate = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Progress = new AdvancedDataGridView.DataGridViewProgressColumn();
-            this.cn_temperature = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_editby = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.cn_allowmovement = new System.Windows.Forms.DataGridViewCheckBoxColumn();
+            this.btn_FloorLifeCalc = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             ((System.ComponentModel.ISupportInitialize)(this.miniToolStrip)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.kryptonDockableWorkspace1)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.kryptonSplitContainer2)).BeginInit();
@@ -175,6 +176,7 @@
             // 
             // kryptonSplitContainer2.Panel1
             // 
+            this.kryptonSplitContainer2.Panel1.Controls.Add(this.btn_FloorLifeCalc);
             this.kryptonSplitContainer2.Panel1.Controls.Add(this.kryptonLabel5);
             this.kryptonSplitContainer2.Panel1.Controls.Add(this.txt_Label);
             this.kryptonSplitContainer2.Panel1.Controls.Add(this.txt_StartTill);
@@ -228,7 +230,7 @@
             this.txt_StartTill.NullValue = " ";
             this.txt_StartTill.Size = new System.Drawing.Size(105, 21);
             this.txt_StartTill.TabIndex = 235;
-            this.txt_StartTill.DropDown += DatePicker_DropDown;
+            // 
             // buttonSpecAny3
             // 
             this.buttonSpecAny3.Type = ComponentFactory.Krypton.Toolkit.PaletteButtonSpecStyle.Context;
@@ -246,7 +248,7 @@
             this.txt_StartFrom.NullValue = " ";
             this.txt_StartFrom.Size = new System.Drawing.Size(105, 21);
             this.txt_StartFrom.TabIndex = 234;
-            this.txt_StartFrom.DropDown += DatePicker_DropDown;            // 
+            // 
             // buttonSpecAny5
             // 
             this.buttonSpecAny5.Type = ComponentFactory.Krypton.Toolkit.PaletteButtonSpecStyle.Context;
@@ -256,7 +258,7 @@
             // 
             this.chk_Active.Checked = true;
             this.chk_Active.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.chk_Active.Location = new System.Drawing.Point(242, 60);
+            this.chk_Active.Location = new System.Drawing.Point(202, 60);
             this.chk_Active.Name = "chk_Active";
             this.chk_Active.Size = new System.Drawing.Size(57, 20);
             this.chk_Active.TabIndex = 233;
@@ -403,14 +405,111 @@
             this.gv_Comments.Location = new System.Drawing.Point(0, 0);
             this.gv_Comments.Name = "gv_Comments";
             this.gv_Comments.RowHeadersWidth = 25;
-            dataGridViewCellStyle1.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-            this.gv_Comments.RowsDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+            this.gv_Comments.RowsDefaultCellStyle = dataGridViewCellStyle2;
             this.gv_Comments.Size = new System.Drawing.Size(924, 513);
             this.gv_Comments.TabIndex = 6;
             this.gv_Comments.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.gv_Comments_CellDoubleClick);
-            this.gv_Comments.CellPainting += gv_Comments_CellPainting;
             this.gv_Comments.ColumnHeaderMouseClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.gv_Comments_ColumnHeaderMouseClick);
-            this.gv_Comments.CellClick += gv_Comments_CellClick;
+            // 
+            // cn_cid
+            // 
+            this.cn_cid.DataPropertyName = "id";
+            this.cn_cid.HeaderText = "id";
+            this.cn_cid.Name = "cn_cid";
+            this.cn_cid.Visible = false;
+            // 
+            // cn_labelid
+            // 
+            this.cn_labelid.DataPropertyName = "labelid";
+            this.cn_labelid.FillWeight = 350F;
+            this.cn_labelid.HeaderText = "Label";
+            this.cn_labelid.Name = "cn_labelid";
+            this.cn_labelid.Width = 350;
+            // 
+            // cn_article
+            // 
+            this.cn_article.DataPropertyName = "article";
+            this.cn_article.HeaderText = "Article";
+            this.cn_article.Name = "cn_article";
+            // 
+            // cn_artid
+            // 
+            this.cn_artid.DataPropertyName = "artid";
+            this.cn_artid.HeaderText = "Artid";
+            this.cn_artid.Name = "cn_artid";
+            // 
+            // cn_typeid
+            // 
+            this.cn_typeid.DataPropertyName = "typeid";
+            this.cn_typeid.HeaderText = "Type id";
+            this.cn_typeid.Name = "cn_typeid";
+            // 
+            // cn_typename
+            // 
+            this.cn_typename.DataPropertyName = "typename";
+            this.cn_typename.HeaderText = "Type";
+            this.cn_typename.Name = "cn_typename";
+            // 
+            // cn_secname
+            // 
+            this.cn_secname.DataPropertyName = "secname";
+            this.cn_secname.HeaderText = "Sec. Name";
+            this.cn_secname.Name = "cn_secname";
+            // 
+            // cn_qty
+            // 
+            this.cn_qty.DataPropertyName = "qty";
+            this.cn_qty.FillWeight = 250F;
+            this.cn_qty.HeaderText = "Qty";
+            this.cn_qty.Name = "cn_qty";
+            this.cn_qty.Width = 250;
+            // 
+            // cn_createdat
+            // 
+            this.cn_createdat.DataPropertyName = "createdat";
+            this.cn_createdat.HeaderText = "Created at";
+            this.cn_createdat.Name = "cn_createdat";
+            this.cn_createdat.Visible = false;
+            // 
+            // cn_expdate
+            // 
+            this.cn_expdate.DataPropertyName = "expdate";
+            this.cn_expdate.HeaderText = "Exp. date";
+            this.cn_expdate.Name = "cn_expdate";
+            // 
+            // Progress
+            // 
+            this.Progress.DataPropertyName = "progress";
+            this.Progress.HeaderText = "Progress";
+            this.Progress.Name = "Progress";
+            this.Progress.ProgressBarBackColor = System.Drawing.Color.Empty;
+            this.Progress.ProgressBarColor = System.Drawing.Color.Empty;
+            // 
+            // cn_temperature
+            // 
+            this.cn_temperature.DataPropertyName = "temperature";
+            this.cn_temperature.FillWeight = 90F;
+            this.cn_temperature.HeaderText = "Temperature, °C";
+            this.cn_temperature.Name = "cn_temperature";
+            this.cn_temperature.Resizable = System.Windows.Forms.DataGridViewTriState.True;
+            this.cn_temperature.Width = 90;
+            // 
+            // cn_editby
+            // 
+            this.cn_editby.DataPropertyName = "editby";
+            this.cn_editby.HeaderText = "Edited by";
+            this.cn_editby.Name = "cn_editby";
+            // 
+            // cn_allowmovement
+            // 
+            this.cn_allowmovement.DataPropertyName = "AllowMovement";
+            this.cn_allowmovement.FillWeight = 90F;
+            this.cn_allowmovement.HeaderText = "Allow movement";
+            this.cn_allowmovement.Name = "cn_allowmovement";
+            this.cn_allowmovement.Resizable = System.Windows.Forms.DataGridViewTriState.True;
+            this.cn_allowmovement.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.Automatic;
+            this.cn_allowmovement.Width = 90;
             // 
             // mnu_CLines
             // 
@@ -606,6 +705,11 @@
             this.btn_ExcelC.Text = "Export into excel";
             this.btn_ExcelC.Click += new System.EventHandler(this.btn_ExcelC_Click);
             // 
+            // btn_DeleteCom
+            // 
+            this.btn_DeleteCom.Name = "btn_DeleteCom";
+            this.btn_DeleteCom.Size = new System.Drawing.Size(23, 22);
+            // 
             // kryptonSplitContainer1
             // 
             this.kryptonSplitContainer1.Cursor = System.Windows.Forms.Cursors.Default;
@@ -632,104 +736,18 @@
             this.kryptonDockingManager1.DefaultCloseRequest = ComponentFactory.Krypton.Docking.DockingCloseRequest.RemovePageAndDispose;
             this.kryptonDockingManager1.DockspaceAdding += new System.EventHandler<ComponentFactory.Krypton.Docking.DockspaceEventArgs>(this.kryptonDockingManager1_DockspaceAdding);
             // 
-            // cn_cid
+            // btn_FloorLifeCalc
             // 
-            this.cn_cid.DataPropertyName = "id";
-            this.cn_cid.HeaderText = "id";
-            this.cn_cid.Name = "cn_cid";
-            this.cn_cid.Visible = false;
-            // 
-            // cn_labelid
-            // 
-            this.cn_labelid.DataPropertyName = "labelid";
-            this.cn_labelid.FillWeight = 350F;
-            this.cn_labelid.HeaderText = "Label";
-            this.cn_labelid.Name = "cn_labelid";
-            this.cn_labelid.Width = 350;
-            // 
-            // cn_artid
-            // 
-            this.cn_artid.DataPropertyName = "artid";
-            this.cn_artid.HeaderText = "Artid";
-            this.cn_artid.Name = "cn_artid";
-            // 
-            // cn_typeid
-            // 
-            this.cn_typeid.DataPropertyName = "typeid";
-            this.cn_typeid.HeaderText = "Type id";
-            this.cn_typeid.Name = "cn_typeid";
-            // 
-            // cn_typename
-            // 
-            this.cn_typename.DataPropertyName = "typename";
-            this.cn_typename.HeaderText = "Type";
-            this.cn_typename.Name = "cn_typename";
-            // 
-            // cn_article
-            // 
-            this.cn_article.DataPropertyName = "article";
-            this.cn_article.HeaderText = "Article";
-            this.cn_article.Name = "cn_article";
-            // 
-            // cn_secname
-            // 
-            this.cn_secname.DataPropertyName = "secname";
-            this.cn_secname.HeaderText = "Sec. Name";
-            this.cn_secname.Name = "cn_secname";
-            // 
-            // cn_qty
-            // 
-            this.cn_qty.DataPropertyName = "qty";
-            this.cn_qty.FillWeight = 250F;
-            this.cn_qty.HeaderText = "Qty";
-            this.cn_qty.Name = "cn_qty";
-            this.cn_qty.Width = 250;
-            // 
-            // cn_createdat
-            // 
-            this.cn_createdat.DataPropertyName = "createdat";
-            this.cn_createdat.HeaderText = "Created at";
-            this.cn_createdat.Name = "cn_createdat";
-            this.cn_createdat.Visible = false;
-            // 
-            // cn_expdate
-            // 
-            this.cn_expdate.DataPropertyName = "expdate";
-            this.cn_expdate.HeaderText = "Exp. date";
-            this.cn_expdate.Name = "cn_expdate";
-            // 
-            // Progress
-            // 
-            this.Progress.HeaderText = "Progress";
-            this.Progress.DataPropertyName = "progress";
-            this.Progress.Name = "Progress";
-            this.Progress.ProgressBarBackColor = System.Drawing.Color.Empty;
-            this.Progress.ProgressBarColor = System.Drawing.Color.Empty;
-            // 
-            // cn_temperature
-            // 
-            this.cn_temperature.DataPropertyName = "temperature";
-            this.cn_temperature.FillWeight = 90F;
-            this.cn_temperature.HeaderText = "Temperature, °C";
-            this.cn_temperature.Name = "cn_temperature";
-            this.cn_temperature.Resizable = System.Windows.Forms.DataGridViewTriState.True;
-            this.cn_temperature.Width = 90;
-            // 
-            // cn_editby
-            // 
-            this.cn_editby.DataPropertyName = "editby";
-            this.cn_editby.HeaderText = "Edited by";
-            this.cn_editby.Name = "cn_editby";
-            // 
-            // cn_allowmovement
-            // 
-            this.cn_allowmovement.DataPropertyName = "AllowMovement";
-            this.cn_allowmovement.FillWeight = 90F;
-            this.cn_allowmovement.HeaderText = "Allow movement";
-            this.cn_allowmovement.Name = "cn_allowmovement";
-            this.cn_allowmovement.Resizable = System.Windows.Forms.DataGridViewTriState.True;
-            this.cn_allowmovement.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.Automatic;
-            this.cn_allowmovement.Width = 90;
+            this.btn_FloorLifeCalc.ButtonStyle = ComponentFactory.Krypton.Toolkit.ButtonStyle.LowProfile;
+            this.btn_FloorLifeCalc.DialogResult = System.Windows.Forms.DialogResult.None;
+            this.btn_FloorLifeCalc.Location = new System.Drawing.Point(260, 57);
+            this.btn_FloorLifeCalc.Name = "btn_FloorLifeCalc";
+            this.btn_FloorLifeCalc.PaletteMode = ComponentFactory.Krypton.Toolkit.PaletteMode.Office2010Silver;
+            this.btn_FloorLifeCalc.Size = new System.Drawing.Size(39, 38);
+            this.btn_FloorLifeCalc.TabIndex = 238;
+            this.btn_FloorLifeCalc.Values.Image = global::Odin.Global_Resourses.timespan;
+            this.btn_FloorLifeCalc.Values.Text = "";
+            this.btn_FloorLifeCalc.Click += new System.EventHandler(this.btn_FloorLifeCalc_Click);
             // 
             // frm_MSDBaking
             // 
@@ -833,5 +851,6 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn cn_temperature;
         private System.Windows.Forms.DataGridViewTextBoxColumn cn_editby;
         private System.Windows.Forms.DataGridViewCheckBoxColumn cn_allowmovement;
+        private ComponentFactory.Krypton.Toolkit.KryptonButton btn_FloorLifeCalc;
     }
 }
