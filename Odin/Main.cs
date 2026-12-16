@@ -5,6 +5,7 @@ using Odin.DataCollection;
 using Odin.Finances;
 using Odin.Global_Classes;
 using Odin.Personnel;
+using Odin.Personnel.Tasks;
 using Odin.Planning;
 using Odin.Planning.Passport;
 using Odin.Purchase;
@@ -163,6 +164,7 @@ namespace Odin
         frm_Workplaces Workplaces = null;
         frm_RepairDCOper RepairDCOper = null;
         frm_RepairCardFin RepairCardFin = null;
+        frm_Tasks TasksForm = null;
 
         #endregion
 
@@ -1123,6 +1125,18 @@ namespace Odin
         {
             frm_AddDayStuff frm = new frm_AddDayStuff();
             frm.Show(); frm.GetKryptonFormFields();
+        }
+
+        private void btn_Tasks_Click(object sender, EventArgs e)
+        {
+            foreach (var f in MdiChildren.Where(f => f.Name == "frm_Tasks"))
+            {
+                f.BringToFront();
+                return;
+            }
+
+            TasksForm = new frm_Tasks();
+            TasksForm.Show(pn_Main);
         }
 
         private void btn_Package_Click(object sender, EventArgs e)
