@@ -201,6 +201,9 @@
             this.kryptonRibbonGroup24 = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroup();
             this.kryptonRibbonGroupTriple34 = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupTriple();
             this.btn_StaffPresence = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton();
+            this.kryptonRibbonGroupTasks = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroup();
+            this.kryptonRibbonGroupTripleTasks = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupTriple();
+            this.btn_Tasks = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton();
             this.kryptonRibbonGroupButton18 = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton();
             this.kryptonRibbonGroupButton19 = new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton();
             this.tab_Quality = new ComponentFactory.Krypton.Ribbon.KryptonRibbonTab();
@@ -1449,7 +1452,8 @@
             // tab_Personnel
             // 
             this.tab_Personnel.Groups.AddRange(new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroup[] {
-            this.kryptonRibbonGroup24});
+            this.kryptonRibbonGroup24,
+            this.kryptonRibbonGroupTasks});
             this.tab_Personnel.Text = "Personnel";
             // 
             // kryptonRibbonGroup24
@@ -1471,6 +1475,23 @@
             this.btn_StaffPresence.TextLine1 = "Staff";
             this.btn_StaffPresence.TextLine2 = "presence";
             this.btn_StaffPresence.Click += new System.EventHandler(this.btn_StaffPresence_Click);
+            // 
+            // kryptonRibbonGroupTasks
+            // 
+            this.kryptonRibbonGroupTasks.Items.AddRange(new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupContainer[] {
+            this.kryptonRibbonGroupTripleTasks});
+            // 
+            // kryptonRibbonGroupTripleTasks
+            // 
+            this.kryptonRibbonGroupTripleTasks.Items.AddRange(new ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupItem[] {
+            this.btn_Tasks});
+            // 
+            // btn_Tasks
+            // 
+            this.btn_Tasks.ImageLarge = global::Odin.Global_Resourses.stock_task_assigned;
+            this.btn_Tasks.ImageSmall = global::Odin.Global_Resourses.sheduled_task;
+            this.btn_Tasks.TextLine1 = "Tasks";
+            this.btn_Tasks.Click += new System.EventHandler(this.btn_Tasks_Click);
             // 
             // kryptonRibbonGroupButton18
             // 
@@ -2109,6 +2130,9 @@
         private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroup kryptonRibbonGroup24;
         private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupTriple kryptonRibbonGroupTriple34;
         private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton btn_StaffPresence;
+        private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroup kryptonRibbonGroupTasks;
+        private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupTriple kryptonRibbonGroupTripleTasks;
+        private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton btn_Tasks;
         private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton kryptonRibbonGroupButton18;
         private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton kryptonRibbonGroupButton19;
         private ComponentFactory.Krypton.Ribbon.KryptonRibbonGroupButton btn_Package;
