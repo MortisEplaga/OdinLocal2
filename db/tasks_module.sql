@@ -1,249 +1,106 @@
-﻿/* =====================================================================================
-   Odin ERP - модуль ЗАДАЧИ  (префикс объектов: tsk_)
-   -------------------------------------------------------------------------------------
-   Что делает скрипт:
-     1. Создаёт справочники статусов, приоритетов и статусов этапов.
-     2. Создаёт таблицы: tsk_tasks, tsk_assignees, tsk_stages, tsk_comments, tsk_history.
-     3. Создаёт скалярную функцию dbo.fn_TaskAssignees (список исполнителей строкой).
-     4. Создаёт хранимые процедуры sp_Tasks* / sp_Task*.
-
-   Совместимость: SQL Server 2008 и выше (без STRING_AGG / CONCAT / THROW / IIF).
-   Скрипт идемпотентный: таблицы создаются только если их нет, процедуры пересоздаются.
-   Внешние ключи на bas_users НЕ создаются намеренно (чтобы не зависеть от структуры
-   базовых таблиц и не ломать установку на существующих базах).
-
-   Запуск: целиком в SSMS на рабочей БД (в режиме, где разрешено создание объектов).
-   ВАЖНО: после накатки нужно открыть вкладку "Personnel" у пользователей -
-   она управляется таблицей прав меню (sp_SelectUserTabs), запись для вкладки
-   Personnel должна быть включена тем, кому нужен доступ к задачам.
-   ===================================================================================== */
-
-SET ANSI_NULLS ON;
+﻿SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-/* =====================================================================================
-   1. СПРАВОЧНИКИ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.tsk_status','U') IS NULL
+IF OBJECT_ID('TSK_PRIORITY','U') IS NULL
 BEGIN
-    CREATE TABLE dbo.tsk_status
+    CREATE TABLE TSK_PRIORITY
     (
         id        int          NOT NULL,
-        code      varchar(20)  NOT NULL,
-        name      nvarchar(60) NOT NULL,
+        name      nvarchar(50) NOT NULL,
         sortorder int          NOT NULL,
-        CONSTRAINT PK_tsk_status PRIMARY KEY CLUSTERED (id)
+        CONSTRAINT PK_TSK_PRIORITY PRIMARY KEY CLUSTERED (id)
     );
 END;
 GO
 
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_status WHERE id = 1)
-    INSERT dbo.tsk_status (id, code, name, sortorder) VALUES (1, 'NEW',        'New',         1);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_status WHERE id = 2)
-    INSERT dbo.tsk_status (id, code, name, sortorder) VALUES (2, 'INPROGRESS', 'In progress', 2);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_status WHERE id = 3)
-    INSERT dbo.tsk_status (id, code, name, sortorder) VALUES (3, 'ONAPPROVAL', 'On approval', 3);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_status WHERE id = 4)
-    INSERT dbo.tsk_status (id, code, name, sortorder) VALUES (4, 'DONE',       'Done',        4);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_status WHERE id = 5)
-    INSERT dbo.tsk_status (id, code, name, sortorder) VALUES (5, 'CANCELLED',  'Cancelled',   5);
+IF NOT EXISTS (SELECT 1 FROM TSK_PRIORITY WHERE id = 1)
+    INSERT TSK_PRIORITY (id, name, sortorder) VALUES (1, N'Low', 1);
+IF NOT EXISTS (SELECT 1 FROM TSK_PRIORITY WHERE id = 2)
+    INSERT TSK_PRIORITY (id, name, sortorder) VALUES (2, N'Normal', 2);
+IF NOT EXISTS (SELECT 1 FROM TSK_PRIORITY WHERE id = 3)
+    INSERT TSK_PRIORITY (id, name, sortorder) VALUES (3, N'High', 3);
+IF NOT EXISTS (SELECT 1 FROM TSK_PRIORITY WHERE id = 4)
+    INSERT TSK_PRIORITY (id, name, sortorder) VALUES (4, N'Critical', 4);
 GO
 
-IF OBJECT_ID('dbo.tsk_stagestatus','U') IS NULL
+IF OBJECT_ID('TSK_TASKS','U') IS NULL
 BEGIN
-    CREATE TABLE dbo.tsk_stagestatus
-    (
-        id        int          NOT NULL,
-        code      varchar(20)  NOT NULL,
-        name      nvarchar(60) NOT NULL,
-        sortorder int          NOT NULL,
-        CONSTRAINT PK_tsk_stagestatus PRIMARY KEY CLUSTERED (id)
-    );
-END;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_stagestatus WHERE id = 1)
-    INSERT dbo.tsk_stagestatus (id, code, name, sortorder) VALUES (1, 'NEW',        'New',          1);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_stagestatus WHERE id = 2)
-    INSERT dbo.tsk_stagestatus (id, code, name, sortorder) VALUES (2, 'INPROGRESS', 'In progress',  2);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_stagestatus WHERE id = 3)
-    INSERT dbo.tsk_stagestatus (id, code, name, sortorder) VALUES (3, 'ONAPPROVAL', 'On approval',  3);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_stagestatus WHERE id = 4)
-    INSERT dbo.tsk_stagestatus (id, code, name, sortorder) VALUES (4, 'APPROVED',   'Approved',     4);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_stagestatus WHERE id = 5)
-    INSERT dbo.tsk_stagestatus (id, code, name, sortorder) VALUES (5, 'RETURNED',   'Returned',     5);
-GO
-
-IF OBJECT_ID('dbo.tsk_priority','U') IS NULL
-BEGIN
-    CREATE TABLE dbo.tsk_priority
-    (
-        id        int          NOT NULL,
-        code      varchar(20)  NOT NULL,
-        name      nvarchar(60) NOT NULL,
-        colour    varchar(9)   NOT NULL,
-        sortorder int          NOT NULL,
-        CONSTRAINT PK_tsk_priority PRIMARY KEY CLUSTERED (id)
-    );
-END;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_priority WHERE id = 1)
-    INSERT dbo.tsk_priority (id, code, name, colour, sortorder) VALUES (1, 'LOW',      'Low',      '#8FA9C4', 1);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_priority WHERE id = 2)
-    INSERT dbo.tsk_priority (id, code, name, colour, sortorder) VALUES (2, 'NORMAL',   'Normal',   '#4F81BD', 2);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_priority WHERE id = 3)
-    INSERT dbo.tsk_priority (id, code, name, colour, sortorder) VALUES (3, 'HIGH',     'High',     '#E3A21A', 3);
-IF NOT EXISTS (SELECT 1 FROM dbo.tsk_priority WHERE id = 4)
-    INSERT dbo.tsk_priority (id, code, name, colour, sortorder) VALUES (4, 'CRITICAL', 'Critical', '#C0504D', 4);
-GO
-
-/* =====================================================================================
-   2. ТАБЛИЦЫ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.tsk_tasks','U') IS NULL
-BEGIN
-    CREATE TABLE dbo.tsk_tasks
+    CREATE TABLE TSK_TASKS
     (
         id           int           IDENTITY(1,1) NOT NULL,
         subject      nvarchar(300) NOT NULL,
         description  nvarchar(max) NULL,
-        priorityid   int           NOT NULL CONSTRAINT DF_tsk_tasks_priority  DEFAULT (2),
-        statusid     int           NOT NULL CONSTRAINT DF_tsk_tasks_status    DEFAULT (1),
+        priorityid   int           NOT NULL CONSTRAINT DF_TSK_TASKS_PRIORITY DEFAULT (2),
         authorid     int           NOT NULL,
         controllerid int           NULL,
-        createdate   datetime      NOT NULL CONSTRAINT DF_tsk_tasks_created   DEFAULT (GETDATE()),
+        createdate   datetime      NOT NULL CONSTRAINT DF_TSK_TASKS_CREATEDATE DEFAULT (GETDATE()),
         duedate      datetime      NULL,
-        startdate    datetime      NULL,
-        donedate     datetime      NULL,
-        lastupdate   datetime      NULL,
-        lastupdateby int           NULL,
-        isdeleted    bit           NOT NULL CONSTRAINT DF_tsk_tasks_isdeleted DEFAULT (0),
-        CONSTRAINT PK_tsk_tasks PRIMARY KEY CLUSTERED (id)
+        canceldate   datetime      NULL,
+        CONSTRAINT PK_TSK_TASKS PRIMARY KEY CLUSTERED (id)
     );
-
-    CREATE INDEX IX_tsk_tasks_status     ON dbo.tsk_tasks (statusid, duedate);
-    CREATE INDEX IX_tsk_tasks_author     ON dbo.tsk_tasks (authorid);
-    CREATE INDEX IX_tsk_tasks_controller ON dbo.tsk_tasks (controllerid);
 END;
 GO
 
-IF OBJECT_ID('dbo.tsk_assignees','U') IS NULL
+IF OBJECT_ID('TSK_ASSIGNEES','U') IS NULL
 BEGIN
-    CREATE TABLE dbo.tsk_assignees
+    CREATE TABLE TSK_ASSIGNEES
     (
         taskid    int      NOT NULL,
         userid    int      NOT NULL,
         addedby   int      NULL,
-        addeddate datetime NOT NULL CONSTRAINT DF_tsk_assignees_addeddate DEFAULT (GETDATE()),
-        CONSTRAINT PK_tsk_assignees PRIMARY KEY CLUSTERED (taskid, userid),
-        CONSTRAINT FK_tsk_assignees_task FOREIGN KEY (taskid) REFERENCES dbo.tsk_tasks (id)
+        addeddate datetime NOT NULL CONSTRAINT DF_TSK_ASSIGNEES_ADDEDDATE DEFAULT (GETDATE()),
+        CONSTRAINT PK_TSK_ASSIGNEES PRIMARY KEY CLUSTERED (taskid, userid),
+        CONSTRAINT FK_TSK_ASSIGNEES_TASKS FOREIGN KEY (taskid) REFERENCES TSK_TASKS (id)
     );
-
-    CREATE INDEX IX_tsk_assignees_user ON dbo.tsk_assignees (userid);
 END;
 GO
 
-IF OBJECT_ID('dbo.tsk_stages','U') IS NULL
+IF OBJECT_ID('TSK_STAGES','U') IS NULL
 BEGIN
-    CREATE TABLE dbo.tsk_stages
+    CREATE TABLE TSK_STAGES
     (
         id           int            IDENTITY(1,1) NOT NULL,
         taskid       int            NOT NULL,
-        seq          int            NOT NULL CONSTRAINT DF_tsk_stages_seq DEFAULT (1),
+        seq          int            NOT NULL CONSTRAINT DF_TSK_STAGES_SEQ DEFAULT (1),
         name         nvarchar(200)  NOT NULL,
         description  nvarchar(max)  NULL,
         assigneeid   int            NULL,
         duedate      datetime       NULL,
-        statusid     int            NOT NULL CONSTRAINT DF_tsk_stages_status DEFAULT (1),
+        statusid     tinyint        NOT NULL CONSTRAINT DF_TSK_STAGES_STATUS DEFAULT (1),
         startdate    datetime       NULL,
         submitdate   datetime       NULL,
         approvedby   int            NULL,
         approveddate datetime       NULL,
         comment      nvarchar(1000) NULL,
         createdby    int            NULL,
-        createdate   datetime       NOT NULL CONSTRAINT DF_tsk_stages_createdate DEFAULT (GETDATE()),
-        CONSTRAINT PK_tsk_stages PRIMARY KEY CLUSTERED (id),
-        CONSTRAINT FK_tsk_stages_task FOREIGN KEY (taskid) REFERENCES dbo.tsk_tasks (id)
+        createdate   datetime       NOT NULL CONSTRAINT DF_TSK_STAGES_CREATEDATE DEFAULT (GETDATE()),
+        CONSTRAINT PK_TSK_STAGES PRIMARY KEY CLUSTERED (id),
+        CONSTRAINT FK_TSK_STAGES_TASKS FOREIGN KEY (taskid) REFERENCES TSK_TASKS (id)
     );
-
-    CREATE INDEX IX_tsk_stages_task     ON dbo.tsk_stages (taskid, seq);
-    CREATE INDEX IX_tsk_stages_assignee ON dbo.tsk_stages (assigneeid);
-    CREATE INDEX IX_tsk_stages_status   ON dbo.tsk_stages (statusid);
 END;
 GO
 
-IF OBJECT_ID('dbo.tsk_comments','U') IS NULL
+IF OBJECT_ID('TSK_COMMENTS','U') IS NULL
 BEGIN
-    CREATE TABLE dbo.tsk_comments
+    CREATE TABLE TSK_COMMENTS
     (
         id         int           IDENTITY(1,1) NOT NULL,
         taskid     int           NOT NULL,
         stageid    int           NULL,
         userid     int           NOT NULL,
         comment    nvarchar(max) NOT NULL,
-        createdate datetime      NOT NULL CONSTRAINT DF_tsk_comments_createdate DEFAULT (GETDATE()),
-        isdeleted  bit           NOT NULL CONSTRAINT DF_tsk_comments_isdeleted DEFAULT (0),
-        CONSTRAINT PK_tsk_comments PRIMARY KEY CLUSTERED (id),
-        CONSTRAINT FK_tsk_comments_task FOREIGN KEY (taskid) REFERENCES dbo.tsk_tasks (id)
+        createdate datetime      NOT NULL CONSTRAINT DF_TSK_COMMENTS_CREATEDATE DEFAULT (GETDATE()),
+        CONSTRAINT PK_TSK_COMMENTS PRIMARY KEY CLUSTERED (id),
+        CONSTRAINT FK_TSK_COMMENTS_TASKS FOREIGN KEY (taskid) REFERENCES TSK_TASKS (id)
     );
-
-    CREATE INDEX IX_tsk_comments_task ON dbo.tsk_comments (taskid, createdate);
 END;
 GO
 
-IF OBJECT_ID('dbo.tsk_history','U') IS NULL
-BEGIN
-    CREATE TABLE dbo.tsk_history
-    (
-        id         int           IDENTITY(1,1) NOT NULL,
-        taskid     int           NOT NULL,
-        stageid    int           NULL,
-        userid     int           NULL,
-        action     varchar(30)   NOT NULL,
-        comment    nvarchar(500) NULL,
-        createdate datetime      NOT NULL CONSTRAINT DF_tsk_history_createdate DEFAULT (GETDATE()),
-        CONSTRAINT PK_tsk_history PRIMARY KEY CLUSTERED (id),
-        CONSTRAINT FK_tsk_history_task FOREIGN KEY (taskid) REFERENCES dbo.tsk_tasks (id)
-    );
-
-    CREATE INDEX IX_tsk_history_task ON dbo.tsk_history (taskid, createdate);
-END;
+IF OBJECT_ID('fn_TaskUserName','FN') IS NOT NULL
+    DROP FUNCTION fn_TaskUserName;
 GO
-
-/* =====================================================================================
-   3. ФУНКЦИИ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.fn_TaskAssignees','FN') IS NOT NULL
-    DROP FUNCTION dbo.fn_TaskAssignees;
-GO
-CREATE FUNCTION dbo.fn_TaskAssignees (@taskid int)
-RETURNS nvarchar(max)
-AS
-BEGIN
-    DECLARE @res nvarchar(max);
-
-    SELECT @res = STUFF((
-        SELECT ', ' + ISNULL(NULLIF(u.shortname, ''), ISNULL(u.name, '') + ' ' + ISNULL(u.surname, ''))
-        FROM dbo.tsk_assignees a
-        JOIN bas_users u ON u.id = a.userid
-        WHERE a.taskid = @taskid
-        ORDER BY u.surname, u.name
-        FOR XML PATH(''), TYPE
-    ).value('.', 'nvarchar(max)'), 1, 2, '');
-
-    RETURN ISNULL(@res, '');
-END;
-GO
-
-IF OBJECT_ID('dbo.fn_TaskUserName','FN') IS NOT NULL
-    DROP FUNCTION dbo.fn_TaskUserName;
-GO
-CREATE FUNCTION dbo.fn_TaskUserName (@userid int)
+CREATE FUNCTION fn_TaskUserName (@userid int)
 RETURNS nvarchar(200)
 AS
 BEGIN
@@ -257,74 +114,32 @@ BEGIN
 END;
 GO
 
-/* =====================================================================================
-   4. ПЕРЕСЧЁТ СТАТУСА ЗАДАЧИ
-   Статус задачи всегда выводится из этапов:
-     все этапы подтверждены            -> Done (4)
-     есть этап на подтверждении        -> On approval (3)
-     есть этап в работе                -> In progress (2)
-     иначе                             -> New (1)
-   Отменённая задача (5) не меняется.
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.sp_TaskRecalcStatus','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskRecalcStatus;
+IF OBJECT_ID('fn_TaskAssignees','FN') IS NOT NULL
+    DROP FUNCTION fn_TaskAssignees;
 GO
-CREATE PROCEDURE dbo.sp_TaskRecalcStatus
-    @taskid int
+CREATE FUNCTION fn_TaskAssignees (@taskid int)
+RETURNS nvarchar(max)
 AS
 BEGIN
-    SET NOCOUNT ON;
+    DECLARE @res nvarchar(max);
 
-    DECLARE @status int, @cnt int, @done int, @pending int, @started int, @new int;
-    DECLARE @taskstart datetime;
+    SELECT @res = STUFF((
+        SELECT ', ' + ISNULL(NULLIF(u.shortname, ''), ISNULL(u.name, '') + ' ' + ISNULL(u.surname, ''))
+        FROM TSK_ASSIGNEES a
+        JOIN bas_users u ON u.id = a.userid
+        WHERE a.taskid = @taskid
+        ORDER BY u.surname, u.name
+        FOR XML PATH(''), TYPE
+    ).value('.', 'nvarchar(max)'), 1, 2, '');
 
-    SELECT @status = statusid, @taskstart = startdate
-    FROM dbo.tsk_tasks
-    WHERE id = @taskid AND isdeleted = 0;
-
-    IF @status IS NULL OR @status = 5
-        RETURN;
-
-    SELECT @cnt     = COUNT(*),
-           @done    = ISNULL(SUM(CASE WHEN statusid = 4 THEN 1 ELSE 0 END), 0),
-           @pending = ISNULL(SUM(CASE WHEN statusid = 3 THEN 1 ELSE 0 END), 0),
-           @started = ISNULL(SUM(CASE WHEN statusid IN (2, 3) THEN 1 ELSE 0 END), 0)
-    FROM dbo.tsk_stages
-    WHERE taskid = @taskid;
-
-    IF @cnt = 0
-        SET @new = CASE WHEN @taskstart IS NULL THEN 1 ELSE 2 END;
-    ELSE IF @done = @cnt
-        SET @new = 4;
-    ELSE IF @pending > 0
-        SET @new = 3;
-    ELSE IF @started > 0
-        SET @new = 2;
-    ELSE IF @taskstart IS NOT NULL
-        SET @new = 2;
-    ELSE
-        SET @new = 1;
-
-    UPDATE dbo.tsk_tasks
-       SET statusid   = @new,
-           donedate   = CASE WHEN @new = 4 THEN ISNULL(donedate, GETDATE()) ELSE NULL END,
-           startdate  = CASE WHEN @new >= 2 AND startdate IS NULL THEN GETDATE() ELSE startdate END,
-           lastupdate = GETDATE()
-     WHERE id = @taskid;
+    RETURN ISNULL(@res, '');
 END;
 GO
 
-/* =====================================================================================
-   5. СПИСОК ЗАДАЧ
-   @scope: my | byme | toapprove | all | overdue
-   @state: 0 - все, 1..5 - статус задачи, 6 - просроченные
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.sp_TasksList','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TasksList;
+IF OBJECT_ID('sp_TasksSelect','P') IS NOT NULL
+    DROP PROCEDURE sp_TasksSelect;
 GO
-CREATE PROCEDURE dbo.sp_TasksList
+CREATE PROCEDURE sp_TasksSelect
     @userid   int,
     @scope    varchar(20)   = 'my',
     @state    int           = 0,
@@ -335,382 +150,338 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @scope IS NULL OR LTRIM(RTRIM(@scope)) = ''
-        SET @scope = 'my';
-
     IF @search = N''
         SET @search = NULL;
 
-    SELECT  t.id,
-            'T-' + RIGHT('00000' + CONVERT(varchar(10), t.id), 5) AS taskno,
-            t.subject,
-            t.description,
-            t.priorityid,
-            p.name AS priority,
-            p.colour AS prioritycolour,
-            t.statusid,
-            s.name AS status,
-            s.code AS statuscode,
-            t.authorid,
-            dbo.fn_TaskUserName(t.authorid)     AS author,
-            t.controllerid,
-            dbo.fn_TaskUserName(t.controllerid) AS controller,
-            t.createdate,
-            t.duedate,
-            t.startdate,
-            t.donedate,
-            (SELECT COUNT(*) FROM dbo.tsk_stages st WHERE st.taskid = t.id) AS stagescnt,
-            (SELECT COUNT(*) FROM dbo.tsk_stages st WHERE st.taskid = t.id AND st.statusid = 4) AS stagesdone,
-            (SELECT COUNT(*) FROM dbo.tsk_stages st WHERE st.taskid = t.id AND st.statusid = 3) AS stagespending,
-            CAST(CASE WHEN (SELECT COUNT(*) FROM dbo.tsk_stages st WHERE st.taskid = t.id) = 0 THEN 0
-                      ELSE (SELECT COUNT(*) FROM dbo.tsk_stages st WHERE st.taskid = t.id AND st.statusid = 4) * 100 /
-                           (SELECT COUNT(*) FROM dbo.tsk_stages st WHERE st.taskid = t.id)
-                 END AS int) AS progress,
-            dbo.fn_TaskAssignees(t.id) AS assignees,
-            CASE WHEN t.duedate IS NOT NULL AND t.statusid NOT IN (4, 5) AND t.duedate < GETDATE()
-                 THEN 1 ELSE 0 END AS isoverdue,
-            CASE WHEN EXISTS (SELECT 1 FROM dbo.tsk_assignees a WHERE a.taskid = t.id AND a.userid = @userid)
-                 THEN 1 ELSE 0 END AS iamassignee,
-            CASE WHEN EXISTS (SELECT 1 FROM dbo.tsk_stages st WHERE st.taskid = t.id AND st.assigneeid = @userid)
-                 THEN 1 ELSE 0 END AS imstageassignee,
-            CASE WHEN t.authorid = @userid OR t.controllerid = @userid
-                 THEN 1 ELSE 0 END AS icontrol
-    FROM dbo.tsk_tasks t
-    JOIN dbo.tsk_status   s ON s.id = t.statusid
-    JOIN dbo.tsk_priority p ON p.id = t.priorityid
-    WHERE t.isdeleted = 0
-      AND (
-            @scope = 'all'
-         OR (@scope = 'my' AND (
-                 EXISTS (SELECT 1 FROM dbo.tsk_assignees a WHERE a.taskid = t.id AND a.userid = @userid)
-              OR EXISTS (SELECT 1 FROM dbo.tsk_stages st WHERE st.taskid = t.id AND st.assigneeid = @userid)))
-         OR (@scope = 'byme' AND t.authorid = @userid)
-         OR (@scope = 'toapprove' AND t.controllerid = @userid)
-         OR (@scope = 'overdue' AND t.duedate IS NOT NULL AND t.duedate < GETDATE() AND t.statusid NOT IN (4, 5))
+    ;WITH s AS (
+        SELECT taskid,
+               COUNT(*) AS cnt,
+               SUM(CASE WHEN statusid = 4 THEN 1 ELSE 0 END) AS done,
+               SUM(CASE WHEN statusid = 3 THEN 1 ELSE 0 END) AS pending,
+               SUM(CASE WHEN statusid IN (2, 3) THEN 1 ELSE 0 END) AS active
+        FROM TSK_STAGES
+        GROUP BY taskid
+    ),
+    t AS (
+        SELECT tk.id, tk.subject, tk.description, tk.priorityid, tk.authorid, tk.controllerid,
+               tk.createdate, tk.duedate, tk.canceldate,
+               ISNULL(s.cnt, 0) AS stagescnt,
+               ISNULL(s.done, 0) AS stagesdone,
+               ISNULL(s.pending, 0) AS stagespending,
+               ISNULL(s.active, 0) AS stagesactive
+        FROM TSK_TASKS tk
+        LEFT JOIN s ON s.taskid = tk.id
+    ),
+    r AS (
+        SELECT t.*,
+               CASE WHEN t.canceldate IS NOT NULL THEN 5
+                    WHEN t.stagescnt = 0 THEN 1
+                    WHEN t.stagesdone = t.stagescnt THEN 4
+                    WHEN t.stagespending > 0 THEN 3
+                    WHEN t.stagesactive > 0 THEN 2
+                    ELSE 1 END AS statusid
+        FROM t
+    )
+    SELECT r.id,
+           'T-' + RIGHT('00000' + CONVERT(varchar(10), r.id), 5) AS taskno,
+           r.subject,
+           r.description,
+           r.priorityid,
+           p.name AS priority,
+           r.statusid,
+           CASE r.statusid WHEN 1 THEN 'New' WHEN 2 THEN 'In progress' WHEN 3 THEN 'On approval'
+                           WHEN 4 THEN 'Done' ELSE 'Cancelled' END AS status,
+           r.authorid,
+           dbo.fn_TaskUserName(r.authorid) AS author,
+           r.controllerid,
+           dbo.fn_TaskUserName(r.controllerid) AS controller,
+           r.createdate,
+           r.duedate,
+           r.stagescnt,
+           r.stagesdone,
+           CASE WHEN r.stagescnt = 0 THEN 0 ELSE r.stagesdone * 100 / r.stagescnt END AS progress,
+           dbo.fn_TaskAssignees(r.id) AS assignees,
+           CASE WHEN r.duedate IS NOT NULL AND r.canceldate IS NULL AND r.statusid <> 4 AND r.duedate < GETDATE()
+                THEN 1 ELSE 0 END AS isoverdue,
+           CASE WHEN r.authorid = @userid OR r.controllerid = @userid
+                THEN 1 ELSE 0 END AS icontrol
+    FROM r
+    JOIN TSK_PRIORITY p ON p.id = r.priorityid
+    WHERE (
+             @scope = 'all'
+          OR (@scope = 'my' AND (EXISTS (SELECT 1 FROM TSK_ASSIGNEES a WHERE a.taskid = r.id AND a.userid = @userid)
+                              OR EXISTS (SELECT 1 FROM TSK_STAGES g WHERE g.taskid = r.id AND g.assigneeid = @userid)))
+          OR (@scope = 'byme' AND r.authorid = @userid)
+          OR (@scope = 'toapprove' AND r.controllerid = @userid)
+          OR (@scope = 'overdue' AND r.duedate IS NOT NULL AND r.canceldate IS NULL AND r.statusid <> 4 AND r.duedate < GETDATE())
           )
       AND (
-            @state = 0
-         OR (@state = 6 AND t.duedate IS NOT NULL AND t.duedate < GETDATE() AND t.statusid NOT IN (4, 5))
-         OR (@state BETWEEN 1 AND 5 AND t.statusid = @state)
+             @state = 0
+          OR (@state BETWEEN 1 AND 5 AND r.statusid = @state)
+          OR (@state = 6 AND r.duedate IS NOT NULL AND r.canceldate IS NULL AND r.statusid <> 4 AND r.duedate < GETDATE())
           )
       AND (
-            @search IS NULL
-         OR t.subject LIKE N'%' + @search + N'%'
-         OR t.description LIKE N'%' + @search + N'%'
-         OR dbo.fn_TaskAssignees(t.id) LIKE N'%' + @search + N'%'
-         OR 'T-' + RIGHT('00000' + CONVERT(varchar(10), t.id), 5) LIKE N'%' + @search + N'%'
+             @search IS NULL
+          OR r.subject LIKE N'%' + @search + N'%'
+          OR r.description LIKE N'%' + @search + N'%'
+          OR dbo.fn_TaskAssignees(r.id) LIKE N'%' + @search + N'%'
+          OR 'T-' + RIGHT('00000' + CONVERT(varchar(10), r.id), 5) LIKE N'%' + @search + N'%'
           )
-      AND (@datefrom IS NULL OR t.createdate >= @datefrom)
-      AND (@datetill IS NULL OR t.createdate < DATEADD(day, 1, @datetill))
-    ORDER BY CASE WHEN t.statusid = 4 THEN 1 ELSE 0 END,
-             CASE WHEN t.duedate IS NULL THEN 1 ELSE 0 END,
-             t.duedate,
-             t.id DESC;
+      AND (@datefrom IS NULL OR r.createdate >= @datefrom)
+      AND (@datetill IS NULL OR r.createdate < DATEADD(day, 1, @datetill))
+    ORDER BY CASE WHEN r.statusid = 4 THEN 1 ELSE 0 END,
+             CASE WHEN r.duedate IS NULL THEN 1 ELSE 0 END,
+             r.duedate,
+             r.id DESC;
 END;
 GO
 
-/* =====================================================================================
-   6. ОДНА ЗАДАЧА + СЧЁТЧИКИ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.sp_TasksGet','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TasksGet;
+IF OBJECT_ID('sp_TaskSelect','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskSelect;
 GO
-CREATE PROCEDURE dbo.sp_TasksGet
-    @taskid int
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT  t.id,
-            'T-' + RIGHT('00000' + CONVERT(varchar(10), t.id), 5) AS taskno,
-            t.subject,
-            t.description,
-            t.priorityid,
-            p.name   AS priority,
-            p.colour AS prioritycolour,
-            t.statusid,
-            s.name   AS status,
-            s.code   AS statuscode,
-            t.authorid,
-            dbo.fn_TaskUserName(t.authorid)     AS author,
-            t.controllerid,
-            dbo.fn_TaskUserName(t.controllerid) AS controller,
-            t.createdate,
-            t.duedate,
-            t.startdate,
-            t.donedate,
-            dbo.fn_TaskAssignees(t.id) AS assignees,
-            CASE WHEN t.duedate IS NOT NULL AND t.statusid NOT IN (4, 5) AND t.duedate < GETDATE()
-                 THEN 1 ELSE 0 END AS isoverdue
-    FROM dbo.tsk_tasks t
-    JOIN dbo.tsk_status   s ON s.id = t.statusid
-    JOIN dbo.tsk_priority p ON p.id = t.priorityid
-    WHERE t.id = @taskid AND t.isdeleted = 0;
-END;
-GO
-
-IF OBJECT_ID('dbo.sp_TaskCounters','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskCounters;
-GO
-CREATE PROCEDURE dbo.sp_TaskCounters
+CREATE PROCEDURE sp_TaskSelect
+    @taskid int,
     @userid int
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT
-        (SELECT COUNT(*)
-           FROM dbo.tsk_tasks t
-          WHERE t.isdeleted = 0 AND t.statusid IN (1, 2, 3)
-            AND (EXISTS (SELECT 1 FROM dbo.tsk_assignees a WHERE a.taskid = t.id AND a.userid = @userid)
-              OR EXISTS (SELECT 1 FROM dbo.tsk_stages st WHERE st.taskid = t.id AND st.assigneeid = @userid))
-        ) AS myopen,
-        (SELECT COUNT(*)
-           FROM dbo.tsk_tasks t
-          WHERE t.isdeleted = 0 AND t.statusid IN (1, 2, 3) AND t.authorid = @userid
-        ) AS bymeopen,
-        (SELECT COUNT(*)
-           FROM dbo.tsk_tasks t
-          WHERE t.isdeleted = 0 AND t.statusid IN (1, 2, 3) AND t.controllerid = @userid
-            AND EXISTS (SELECT 1 FROM dbo.tsk_stages st WHERE st.taskid = t.id AND st.statusid = 3)
-        ) AS toapprove,
-        (SELECT COUNT(*)
-           FROM dbo.tsk_tasks t
-          WHERE t.isdeleted = 0 AND t.statusid NOT IN (4, 5)
-            AND t.duedate IS NOT NULL AND t.duedate < GETDATE()
-        ) AS overdue,
-        (SELECT COUNT(*)
-           FROM dbo.tsk_stages st
-           JOIN dbo.tsk_tasks  t ON t.id = st.taskid
-          WHERE st.assigneeid = @userid AND st.statusid IN (1, 2)
-            AND t.isdeleted = 0 AND t.statusid NOT IN (4, 5)
-        ) AS mystages;
+    ;WITH s AS (
+        SELECT taskid,
+               COUNT(*) AS cnt,
+               SUM(CASE WHEN statusid = 4 THEN 1 ELSE 0 END) AS done,
+               SUM(CASE WHEN statusid = 3 THEN 1 ELSE 0 END) AS pending,
+               SUM(CASE WHEN statusid IN (2, 3) THEN 1 ELSE 0 END) AS active
+        FROM TSK_STAGES
+        WHERE taskid = @taskid
+        GROUP BY taskid
+    ),
+    t AS (
+        SELECT tk.id, tk.subject, tk.description, tk.priorityid, tk.authorid, tk.controllerid,
+               tk.createdate, tk.duedate, tk.canceldate,
+               ISNULL(s.cnt, 0) AS stagescnt,
+               ISNULL(s.done, 0) AS stagesdone,
+               ISNULL(s.pending, 0) AS stagespending,
+               ISNULL(s.active, 0) AS stagesactive
+        FROM TSK_TASKS tk
+        LEFT JOIN s ON s.taskid = tk.id
+        WHERE tk.id = @taskid
+    )
+    SELECT t.id,
+           'T-' + RIGHT('00000' + CONVERT(varchar(10), t.id), 5) AS taskno,
+           t.subject,
+           t.description,
+           t.priorityid,
+           p.name AS priority,
+           CASE WHEN t.canceldate IS NOT NULL THEN 5
+                WHEN t.stagescnt = 0 THEN 1
+                WHEN t.stagesdone = t.stagescnt THEN 4
+                WHEN t.stagespending > 0 THEN 3
+                WHEN t.stagesactive > 0 THEN 2
+                ELSE 1 END AS statusid,
+           CASE WHEN t.canceldate IS NOT NULL THEN 'Cancelled'
+                WHEN t.stagescnt = 0 THEN 'New'
+                WHEN t.stagesdone = t.stagescnt THEN 'Done'
+                WHEN t.stagespending > 0 THEN 'On approval'
+                WHEN t.stagesactive > 0 THEN 'In progress'
+                ELSE 'New' END AS status,
+           t.authorid,
+           dbo.fn_TaskUserName(t.authorid) AS author,
+           t.controllerid,
+           dbo.fn_TaskUserName(t.controllerid) AS controller,
+           dbo.fn_TaskAssignees(t.id) AS assignees,
+           t.createdate,
+           t.duedate,
+           CASE WHEN t.canceldate IS NOT NULL THEN 0
+                WHEN t.stagescnt = 0 THEN 0 ELSE t.stagesdone * 100 / t.stagescnt END AS progress,
+           CASE WHEN t.duedate IS NOT NULL AND t.canceldate IS NULL AND t.stagesdone <> t.stagescnt AND t.stagescnt > 0
+                     AND t.duedate < GETDATE()
+                THEN 1 ELSE 0 END AS isoverdue
+    FROM t
+    JOIN TSK_PRIORITY p ON p.id = t.priorityid;
 END;
 GO
 
-/* =====================================================================================
-   7. СОЗДАНИЕ / ИЗМЕНЕНИЕ / УДАЛЕНИЕ ЗАДАЧИ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.sp_TasksSave','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TasksSave;
+IF OBJECT_ID('sp_TaskCountersSelect','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskCountersSelect;
 GO
-CREATE PROCEDURE dbo.sp_TasksSave
-    @id           int           = 0 OUTPUT,
-    @subject      nvarchar(300),
-    @description  nvarchar(max) = NULL,
-    @priorityid   int           = 2,
-    @controllerid int           = NULL,
-    @duedate      datetime      = NULL,
-    @userid       int
+CREATE PROCEDURE sp_TaskCountersSelect
+    @userid int
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @userid IS NULL OR @userid = 0
+    ;WITH s AS (
+        SELECT taskid,
+               COUNT(*) AS cnt,
+               SUM(CASE WHEN statusid = 4 THEN 1 ELSE 0 END) AS done,
+               SUM(CASE WHEN statusid = 3 THEN 1 ELSE 0 END) AS pending,
+               SUM(CASE WHEN statusid IN (2, 3) THEN 1 ELSE 0 END) AS active
+        FROM TSK_STAGES
+        GROUP BY taskid
+    ),
+    t AS (
+        SELECT tk.id, tk.authorid, tk.controllerid, tk.duedate, tk.canceldate,
+               ISNULL(s.cnt, 0) AS stagescnt,
+               ISNULL(s.done, 0) AS stagesdone,
+               ISNULL(s.pending, 0) AS stagespending,
+               ISNULL(s.active, 0) AS stagesactive
+        FROM TSK_TASKS tk
+        LEFT JOIN s ON s.taskid = tk.id
+    ),
+    r AS (
+        SELECT t.*,
+               CASE WHEN t.canceldate IS NOT NULL THEN 5
+                    WHEN t.stagescnt = 0 THEN 1
+                    WHEN t.stagesdone = t.stagescnt THEN 4
+                    WHEN t.stagespending > 0 THEN 3
+                    WHEN t.stagesactive > 0 THEN 2
+                    ELSE 1 END AS statusid
+        FROM t
+    )
+    SELECT
+        (SELECT COUNT(*) FROM r
+          WHERE r.statusid IN (1, 2, 3)
+            AND (r.authorid = @userid OR r.controllerid = @userid
+              OR EXISTS (SELECT 1 FROM TSK_ASSIGNEES a WHERE a.taskid = r.id AND a.userid = @userid)
+              OR EXISTS (SELECT 1 FROM TSK_STAGES g WHERE g.taskid = r.id AND g.assigneeid = @userid))) AS myopen,
+        (SELECT COUNT(*) FROM r
+          WHERE r.statusid IN (1, 2, 3) AND r.authorid = @userid) AS bymeopen,
+        (SELECT COUNT(*) FROM r
+          WHERE r.statusid IN (1, 2, 3) AND r.controllerid = @userid AND r.stagespending > 0) AS toapprove,
+        (SELECT COUNT(*) FROM r
+          WHERE r.statusid NOT IN (4, 5) AND r.duedate IS NOT NULL AND r.duedate < GETDATE()) AS overdue;
+END;
+GO
+
+IF OBJECT_ID('sp_TaskAdd','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskAdd;
+GO
+CREATE PROCEDURE sp_TaskAdd
+    @subject      nvarchar(300),
+    @authorid     int,
+    @description  nvarchar(max) = NULL,
+    @priorityid   int           = 2,
+    @controllerid int           = NULL,
+    @duedate      datetime      = NULL,
+    @id           int           = 0 OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT TSK_TASKS (subject, description, priorityid, authorid, controllerid, duedate)
+    VALUES (LTRIM(RTRIM(@subject)), @description, @priorityid, @authorid, @controllerid, @duedate);
+
+    SET @id = SCOPE_IDENTITY();
+END;
+GO
+
+IF OBJECT_ID('sp_TaskEdit','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskEdit;
+GO
+CREATE PROCEDURE sp_TaskEdit
+    @id           int,
+    @userid       int,
+    @subject      nvarchar(300) = NULL,
+    @description  nvarchar(max) = NULL,
+    @priorityid   int           = 2,
+    @controllerid int           = NULL,
+    @duedate      datetime      = NULL,
+    @cancel       bit           = 0
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id)
     BEGIN
-        RAISERROR('Cannot identify the current user.', 16, 1);
+        RAISERROR('Task not found.', 16, 1);
         RETURN;
     END;
 
-    IF @subject IS NULL OR LTRIM(RTRIM(@subject)) = ''
+    IF EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id AND canceldate IS NOT NULL)
     BEGIN
-        RAISERROR('Task subject is required.', 16, 1);
+        RAISERROR('The task is cancelled.', 16, 1);
         RETURN;
     END;
 
-    IF @id IS NULL OR @id = 0
+    IF EXISTS (SELECT 1 FROM TSK_STAGES WHERE taskid = @id)
+       AND NOT EXISTS (SELECT 1 FROM TSK_STAGES WHERE taskid = @id AND statusid <> 4)
     BEGIN
-        INSERT dbo.tsk_tasks (subject, description, priorityid, statusid, authorid, controllerid, createdate, duedate, lastupdate, lastupdateby)
-        VALUES (LTRIM(RTRIM(@subject)), @description, @priorityid, 1, @userid, @controllerid, GETDATE(), @duedate, GETDATE(), @userid);
+        RAISERROR('The task is done.', 16, 1);
+        RETURN;
+    END;
 
-        SET @id = SCOPE_IDENTITY();
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id AND (authorid = @userid OR controllerid = @userid))
+    BEGIN
+        RAISERROR('Only the author or the approver can change the task.', 16, 1);
+        RETURN;
+    END;
 
-        INSERT dbo.tsk_history (taskid, userid, action, comment)
-        VALUES (@id, @userid, 'CREATE', N'created the task');
+    IF @cancel = 1
+    BEGIN
+        UPDATE TSK_TASKS
+           SET canceldate = ISNULL(canceldate, GETDATE())
+         WHERE id = @id;
     END
     ELSE
     BEGIN
-        IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND isdeleted = 0)
-        BEGIN
-            RAISERROR('Task not found.', 16, 1);
-            RETURN;
-        END;
-
-        IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND (authorid = @userid OR controllerid = @userid))
-        BEGIN
-            RAISERROR('Only the author or the approver can change the task.', 16, 1);
-            RETURN;
-        END;
-
-        IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND statusid IN (4, 5))
-        BEGIN
-            RAISERROR('A completed or cancelled task cannot be changed.', 16, 1);
-            RETURN;
-        END;
-
-        UPDATE dbo.tsk_tasks
+        UPDATE TSK_TASKS
            SET subject      = LTRIM(RTRIM(@subject)),
                description  = @description,
                priorityid   = @priorityid,
                controllerid = @controllerid,
-               duedate      = @duedate,
-               lastupdate   = GETDATE(),
-               lastupdateby = @userid
+               duedate      = @duedate
          WHERE id = @id;
-
-        INSERT dbo.tsk_history (taskid, userid, action, comment)
-        VALUES (@id, @userid, 'EDIT', N'changed the task details');
     END;
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TasksDelete','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TasksDelete;
+IF OBJECT_ID('sp_TaskDelete','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskDelete;
 GO
-CREATE PROCEDURE dbo.sp_TasksDelete
+CREATE PROCEDURE sp_TaskDelete
     @id     int,
     @userid int
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND isdeleted = 0)
-    BEGIN
-        RAISERROR('Task not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND (authorid = @userid OR controllerid = @userid))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id AND (authorid = @userid OR controllerid = @userid))
     BEGIN
         RAISERROR('Only the author or the approver can delete the task.', 16, 1);
         RETURN;
     END;
 
-    UPDATE dbo.tsk_tasks
-       SET isdeleted    = 1,
-           lastupdate   = GETDATE(),
-           lastupdateby = @userid
-     WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, userid, action, comment)
-    VALUES (@id, @userid, 'DELETE', N'deleted the task');
+    DELETE TSK_COMMENTS WHERE taskid = @id;
+    DELETE TSK_ASSIGNEES WHERE taskid = @id;
+    DELETE TSK_STAGES WHERE taskid = @id;
+    DELETE TSK_TASKS WHERE id = @id;
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TasksTake','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TasksTake;
+IF OBJECT_ID('sp_TaskAssigneesSelect','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskAssigneesSelect;
 GO
-CREATE PROCEDURE dbo.sp_TasksTake
-    @id     int,
-    @userid int
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND isdeleted = 0)
-    BEGIN
-        RAISERROR('Task not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND statusid IN (4, 5))
-    BEGIN
-        RAISERROR('The task is already closed.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_assignees a WHERE a.taskid = @id AND a.userid = @userid)
-       AND NOT EXISTS (SELECT 1 FROM dbo.tsk_stages st WHERE st.taskid = @id AND st.assigneeid = @userid)
-       AND NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks t WHERE t.id = @id AND (t.authorid = @userid OR t.controllerid = @userid))
-    BEGIN
-        RAISERROR('Only an assignee, the author or the approver can take the task into work.', 16, 1);
-        RETURN;
-    END;
-
-    UPDATE dbo.tsk_tasks
-       SET startdate    = ISNULL(startdate, GETDATE()),
-           lastupdate   = GETDATE(),
-           lastupdateby = @userid
-     WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, userid, action, comment)
-    VALUES (@id, @userid, 'TAKE', N'took the task into work');
-
-    EXEC dbo.sp_TaskRecalcStatus @taskid = @id;
-END;
-GO
-
-IF OBJECT_ID('dbo.sp_TasksCancel','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TasksCancel;
-GO
-CREATE PROCEDURE dbo.sp_TasksCancel
-    @id      int,
-    @userid  int,
-    @comment nvarchar(500) = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND isdeleted = 0)
-    BEGIN
-        RAISERROR('Task not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND (authorid = @userid OR controllerid = @userid))
-    BEGIN
-        RAISERROR('Only the author or the approver can cancel the task.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @id AND statusid = 4)
-    BEGIN
-        RAISERROR('A completed task cannot be cancelled.', 16, 1);
-        RETURN;
-    END;
-
-    UPDATE dbo.tsk_tasks
-       SET statusid     = 5,
-           lastupdate   = GETDATE(),
-           lastupdateby = @userid
-     WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, userid, action, comment)
-    VALUES (@id, @userid, 'CANCEL', ISNULL(NULLIF(@comment, N''), N'cancelled the task'));
-END;
-GO
-
-/* =====================================================================================
-   8. ИСПОЛНИТЕЛИ ЗАДАЧИ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.sp_TaskAssigneesList','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskAssigneesList;
-GO
-CREATE PROCEDURE dbo.sp_TaskAssigneesList
+CREATE PROCEDURE sp_TaskAssigneesSelect
     @taskid int
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT  a.userid,
-            ISNULL(NULLIF(u.shortname, ''), ISNULL(u.name, '') + ' ' + ISNULL(u.surname, '')) AS username,
-            ISNULL(u.shortname, '') AS shortname,
-            ISNULL(u.userlogin, '') AS userlogin,
-            a.addeddate
-    FROM dbo.tsk_assignees a
+    SELECT a.userid,
+           dbo.fn_TaskUserName(a.userid) AS username,
+           ISNULL(u.userlogin, '') AS userlogin
+    FROM TSK_ASSIGNEES a
     LEFT JOIN bas_users u ON u.id = a.userid
     WHERE a.taskid = @taskid
     ORDER BY u.surname, u.name;
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TaskAssigneeAdd','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskAssigneeAdd;
+IF OBJECT_ID('sp_TaskAssigneeAdd','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskAssigneeAdd;
 GO
-CREATE PROCEDURE dbo.sp_TaskAssigneeAdd
+CREATE PROCEDURE sp_TaskAssigneeAdd
     @taskid int,
     @userid int,
     @by     int
@@ -718,38 +489,22 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND isdeleted = 0)
-    BEGIN
-        RAISERROR('Task not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @by OR controllerid = @by))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND canceldate IS NULL
+                     AND (authorid = @by OR controllerid = @by))
     BEGIN
         RAISERROR('Only the author or the approver can change the assignees.', 16, 1);
         RETURN;
     END;
 
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND statusid IN (4, 5))
-    BEGIN
-        RAISERROR('A completed or cancelled task cannot be changed.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_assignees WHERE taskid = @taskid AND userid = @userid)
-    BEGIN
-        INSERT dbo.tsk_assignees (taskid, userid, addedby) VALUES (@taskid, @userid, @by);
-
-        INSERT dbo.tsk_history (taskid, userid, action, comment)
-        VALUES (@taskid, @by, 'ASSIGNEEADD', N'added ' + dbo.fn_TaskUserName(@userid) + N' as an assignee');
-    END;
+    IF NOT EXISTS (SELECT 1 FROM TSK_ASSIGNEES WHERE taskid = @taskid AND userid = @userid)
+        INSERT TSK_ASSIGNEES (taskid, userid, addedby) VALUES (@taskid, @userid, @by);
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TaskAssigneeRemove','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskAssigneeRemove;
+IF OBJECT_ID('sp_TaskAssigneeDelete','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskAssigneeDelete;
 GO
-CREATE PROCEDURE dbo.sp_TaskAssigneeRemove
+CREATE PROCEDURE sp_TaskAssigneeDelete
     @taskid int,
     @userid int,
     @by     int
@@ -757,535 +512,251 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @by OR controllerid = @by))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @by OR controllerid = @by))
     BEGIN
         RAISERROR('Only the author or the approver can change the assignees.', 16, 1);
         RETURN;
     END;
 
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND statusid IN (4, 5))
-    BEGIN
-        RAISERROR('A completed or cancelled task cannot be changed.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_assignees WHERE taskid = @taskid AND userid = @userid)
-    BEGIN
-        DELETE dbo.tsk_assignees WHERE taskid = @taskid AND userid = @userid;
-
-        INSERT dbo.tsk_history (taskid, userid, action, comment)
-        VALUES (@taskid, @by, 'ASSIGNEEREMOVE', N'removed ' + dbo.fn_TaskUserName(@userid) + N' from the assignees');
-    END;
+    DELETE TSK_ASSIGNEES WHERE taskid = @taskid AND userid = @userid;
 END;
 GO
 
-/* =====================================================================================
-   9. ЭТАПЫ ЗАДАЧИ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.sp_TaskStagesList','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskStagesList;
+IF OBJECT_ID('sp_TaskStagesSelect','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskStagesSelect;
 GO
-CREATE PROCEDURE dbo.sp_TaskStagesList
+CREATE PROCEDURE sp_TaskStagesSelect
     @taskid int
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT  st.id,
-            st.taskid,
-            st.seq,
-            st.name,
-            ISNULL(st.description, '') AS description,
-            st.assigneeid,
-            ISNULL(dbo.fn_TaskUserName(st.assigneeid), '') AS assignee,
-            st.duedate,
-            st.statusid,
-            sc.name AS status,
-            sc.code AS statuscode,
-            st.startdate,
-            st.submitdate,
-            st.approvedby,
-            ISNULL(dbo.fn_TaskUserName(st.approvedby), '') AS approvedby_name,
-            st.approveddate,
-            ISNULL(st.comment, '') AS comment,
-            st.createdate
-    FROM dbo.tsk_stages st
-    JOIN dbo.tsk_stagestatus sc ON sc.id = st.statusid
-    WHERE st.taskid = @taskid
-    ORDER BY st.seq, st.id;
+    SELECT g.id,
+           g.taskid,
+           g.seq,
+           g.name,
+           ISNULL(g.description, '') AS description,
+           g.assigneeid,
+           dbo.fn_TaskUserName(g.assigneeid) AS assignee,
+           g.duedate,
+           g.statusid,
+           CASE g.statusid WHEN 1 THEN 'New' WHEN 2 THEN 'In progress' WHEN 3 THEN 'On approval'
+                           WHEN 4 THEN 'Approved' ELSE 'Returned' END AS status,
+           g.startdate,
+           g.submitdate,
+           g.approvedby,
+           dbo.fn_TaskUserName(g.approvedby) AS approvedby_name,
+           g.approveddate,
+           ISNULL(g.comment, '') AS comment,
+           g.createdate
+    FROM TSK_STAGES g
+    WHERE g.taskid = @taskid
+    ORDER BY g.seq, g.id;
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TaskStageSave','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskStageSave;
+IF OBJECT_ID('sp_TaskStageAdd','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskStageAdd;
 GO
-CREATE PROCEDURE dbo.sp_TaskStageSave
-    @id          int           = 0 OUTPUT,
-    @taskid      int,
-    @name        nvarchar(200),
-    @description nvarchar(max) = NULL,
-    @assigneeid  int           = NULL,
-    @duedate     datetime      = NULL,
-    @userid      int
+CREATE PROCEDURE sp_TaskStageAdd
+    @taskid     int,
+    @name       nvarchar(200),
+    @userid     int,
+    @assigneeid int           = NULL,
+    @duedate    datetime      = NULL,
+    @id         int           = 0 OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @name IS NULL OR LTRIM(RTRIM(@name)) = ''
-    BEGIN
-        RAISERROR('Stage name is required.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND isdeleted = 0)
-    BEGIN
-        RAISERROR('Task not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND canceldate IS NULL
+                     AND (authorid = @userid OR controllerid = @userid))
     BEGIN
         RAISERROR('Only the author or the approver can change the stages.', 16, 1);
         RETURN;
     END;
 
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND statusid IN (4, 5))
+    DECLARE @seq int;
+
+    SELECT @seq = ISNULL(MAX(seq), 0) + 1 FROM TSK_STAGES WHERE taskid = @taskid;
+
+    INSERT TSK_STAGES (taskid, seq, name, assigneeid, duedate, statusid, createdby)
+    VALUES (@taskid, @seq, LTRIM(RTRIM(@name)), @assigneeid, @duedate, 1, @userid);
+
+    SET @id = SCOPE_IDENTITY();
+END;
+GO
+
+IF OBJECT_ID('sp_TaskStageEdit','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskStageEdit;
+GO
+CREATE PROCEDURE sp_TaskStageEdit
+    @id      int,
+    @userid  int,
+    @status  tinyint,
+    @comment nvarchar(1000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @taskid int, @statusid tinyint, @assigneeid int;
+
+    SELECT @taskid = taskid, @statusid = statusid, @assigneeid = assigneeid
+    FROM TSK_STAGES
+    WHERE id = @id;
+
+    IF @taskid IS NULL
     BEGIN
-        RAISERROR('A completed or cancelled task cannot be changed.', 16, 1);
+        RAISERROR('Stage not found.', 16, 1);
         RETURN;
     END;
 
-    IF @id IS NULL OR @id = 0
+    IF EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND canceldate IS NOT NULL)
     BEGIN
-        DECLARE @seq int;
+        RAISERROR('The task is cancelled.', 16, 1);
+        RETURN;
+    END;
 
-        SELECT @seq = ISNULL(MAX(seq), 0) + 1 FROM dbo.tsk_stages WHERE taskid = @taskid;
+    IF @status = 2
+    BEGIN
+        IF @statusid NOT IN (1, 5) OR (ISNULL(@assigneeid, 0) <> @userid
+           AND NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid)))
+        BEGIN
+            RAISERROR('This stage cannot be started by you.', 16, 1);
+            RETURN;
+        END;
 
-        INSERT dbo.tsk_stages (taskid, seq, name, description, assigneeid, duedate, statusid, createdby)
-        VALUES (@taskid, @seq, LTRIM(RTRIM(@name)), @description, @assigneeid, @duedate, 1, @userid);
+        UPDATE TSK_STAGES
+           SET statusid = 2, startdate = ISNULL(startdate, GETDATE())
+         WHERE id = @id;
+    END
+    ELSE IF @status = 3
+    BEGIN
+        IF @statusid <> 2 OR (ISNULL(@assigneeid, 0) <> @userid
+           AND NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid)))
+        BEGIN
+            RAISERROR('This stage cannot be submitted by you.', 16, 1);
+            RETURN;
+        END;
 
-        SET @id = SCOPE_IDENTITY();
+        UPDATE TSK_STAGES
+           SET statusid = 3, submitdate = GETDATE(), comment = @comment
+         WHERE id = @id;
 
-        INSERT dbo.tsk_history (taskid, stageid, userid, action, comment)
-        VALUES (@taskid, @id, @userid, 'STAGEADD', N'added stage "' + LTRIM(RTRIM(@name)) + N'"');
+        IF @comment IS NOT NULL AND @comment <> N''
+            INSERT TSK_COMMENTS (taskid, stageid, userid, comment)
+            VALUES (@taskid, @id, @userid, @comment);
+    END
+    ELSE IF @status = 4
+    BEGIN
+        IF @statusid <> 3
+           OR NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
+        BEGIN
+            RAISERROR('This stage cannot be approved by you.', 16, 1);
+            RETURN;
+        END;
+
+        UPDATE TSK_STAGES
+           SET statusid = 4, approvedby = @userid, approveddate = GETDATE(),
+               comment = ISNULL(NULLIF(@comment, N''), comment)
+         WHERE id = @id;
+
+        IF @comment IS NOT NULL AND @comment <> N''
+            INSERT TSK_COMMENTS (taskid, stageid, userid, comment)
+            VALUES (@taskid, @id, @userid, @comment);
+    END
+    ELSE IF @status = 5
+    BEGIN
+        IF @statusid NOT IN (3, 4) OR @comment IS NULL OR LTRIM(RTRIM(@comment)) = ''
+           OR NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
+        BEGIN
+            RAISERROR('This stage cannot be returned by you.', 16, 1);
+            RETURN;
+        END;
+
+        UPDATE TSK_STAGES
+           SET statusid = 5, approvedby = NULL, approveddate = NULL, comment = @comment
+         WHERE id = @id;
+
+        INSERT TSK_COMMENTS (taskid, stageid, userid, comment)
+        VALUES (@taskid, @id, @userid, @comment);
     END
     ELSE
     BEGIN
-        IF NOT EXISTS (SELECT 1 FROM dbo.tsk_stages WHERE id = @id AND taskid = @taskid)
-        BEGIN
-            RAISERROR('Stage not found.', 16, 1);
-            RETURN;
-        END;
-
-        IF EXISTS (SELECT 1 FROM dbo.tsk_stages WHERE id = @id AND statusid NOT IN (1, 5))
-        BEGIN
-            RAISERROR('Only stages that are not started yet can be changed.', 16, 1);
-            RETURN;
-        END;
-
-        UPDATE dbo.tsk_stages
-           SET name        = LTRIM(RTRIM(@name)),
-               description = @description,
-               assigneeid  = @assigneeid,
-               duedate     = @duedate
-         WHERE id = @id;
-
-        INSERT dbo.tsk_history (taskid, stageid, userid, action, comment)
-        VALUES (@taskid, @id, @userid, 'STAGEEDIT', N'changed stage "' + LTRIM(RTRIM(@name)) + N'"');
+        RAISERROR('Unknown stage status.', 16, 1);
     END;
-
-    EXEC dbo.sp_TaskRecalcStatus @taskid = @taskid;
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TaskStageDelete','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskStageDelete;
+IF OBJECT_ID('sp_TaskStageDelete','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskStageDelete;
 GO
-CREATE PROCEDURE dbo.sp_TaskStageDelete
+CREATE PROCEDURE sp_TaskStageDelete
     @id     int,
     @userid int
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @taskid int, @name nvarchar(200);
-
-    SELECT @taskid = taskid, @name = name
-    FROM dbo.tsk_stages
-    WHERE id = @id;
-
-    IF @taskid IS NULL
+    IF NOT EXISTS (SELECT 1 FROM TSK_STAGES g
+                    JOIN TSK_TASKS t ON t.id = g.taskid
+                   WHERE g.id = @id AND g.statusid IN (1, 5) AND t.canceldate IS NULL
+                     AND (t.authorid = @userid OR t.controllerid = @userid))
     BEGIN
-        RAISERROR('Stage not found.', 16, 1);
+        RAISERROR('This stage cannot be deleted.', 16, 1);
         RETURN;
     END;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
-    BEGIN
-        RAISERROR('Only the author or the approver can delete stages.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_stages WHERE id = @id AND statusid NOT IN (1, 5))
-    BEGIN
-        RAISERROR('Only stages that are not started yet can be deleted.', 16, 1);
-        RETURN;
-    END;
-
-    DELETE dbo.tsk_stages WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, userid, action, comment)
-    VALUES (@taskid, @userid, 'STAGEDELETE', N'deleted stage "' + ISNULL(@name, '') + N'"');
-
-    EXEC dbo.sp_TaskRecalcStatus @taskid = @taskid;
+    DELETE TSK_STAGES WHERE id = @id;
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TaskStageStart','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskStageStart;
+IF OBJECT_ID('sp_TaskCommentsSelect','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskCommentsSelect;
 GO
-CREATE PROCEDURE dbo.sp_TaskStageStart
-    @id     int,
-    @userid int
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @taskid int, @status int, @assignee int, @name nvarchar(200);
-
-    SELECT @taskid = taskid, @status = statusid, @assignee = assigneeid, @name = name
-    FROM dbo.tsk_stages
-    WHERE id = @id;
-
-    IF @taskid IS NULL
-    BEGIN
-        RAISERROR('Stage not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF @status NOT IN (1, 5)
-    BEGIN
-        RAISERROR('This stage is already in work or approved.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND statusid IN (4, 5))
-    BEGIN
-        RAISERROR('The task is already closed.', 16, 1);
-        RETURN;
-    END;
-
-    IF ISNULL(@assignee, 0) <> @userid
-       AND NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
-    BEGIN
-        RAISERROR('Only the stage assignee, the author or the approver can start this stage.', 16, 1);
-        RETURN;
-    END;
-
-    UPDATE dbo.tsk_stages
-       SET statusid  = 2,
-           startdate = ISNULL(startdate, GETDATE())
-     WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, stageid, userid, action, comment)
-    VALUES (@taskid, @id, @userid, 'STAGESTART', N'started stage "' + ISNULL(@name, '') + N'"');
-
-    EXEC dbo.sp_TaskRecalcStatus @taskid = @taskid;
-END;
-GO
-
-IF OBJECT_ID('dbo.sp_TaskStageSubmit','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskStageSubmit;
-GO
-CREATE PROCEDURE dbo.sp_TaskStageSubmit
-    @id      int,
-    @userid  int,
-    @comment nvarchar(1000) = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @taskid int, @status int, @assignee int, @name nvarchar(200);
-
-    SELECT @taskid = taskid, @status = statusid, @assignee = assigneeid, @name = name
-    FROM dbo.tsk_stages
-    WHERE id = @id;
-
-    IF @taskid IS NULL
-    BEGIN
-        RAISERROR('Stage not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF @status <> 2
-    BEGIN
-        RAISERROR('Only a stage that is in progress can be submitted for approval.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND statusid IN (4, 5))
-    BEGIN
-        RAISERROR('The task is already closed.', 16, 1);
-        RETURN;
-    END;
-
-    IF ISNULL(@assignee, 0) <> @userid
-       AND NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
-    BEGIN
-        RAISERROR('Only the stage assignee, the author or the approver can submit this stage.', 16, 1);
-        RETURN;
-    END;
-
-    UPDATE dbo.tsk_stages
-       SET statusid   = 3,
-           submitdate = GETDATE(),
-           comment    = @comment
-     WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, stageid, userid, action, comment)
-    VALUES (@taskid, @id, @userid, 'STAGESUBMIT', N'submitted stage "' + ISNULL(@name, '') + N'" for approval');
-
-    IF @comment IS NOT NULL AND @comment <> N''
-    BEGIN
-        INSERT dbo.tsk_comments (taskid, stageid, userid, comment)
-        VALUES (@taskid, @id, @userid, @comment);
-    END;
-
-    EXEC dbo.sp_TaskRecalcStatus @taskid = @taskid;
-END;
-GO
-
-IF OBJECT_ID('dbo.sp_TaskStageApprove','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskStageApprove;
-GO
-CREATE PROCEDURE dbo.sp_TaskStageApprove
-    @id      int,
-    @userid  int,
-    @comment nvarchar(1000) = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @taskid int, @status int, @name nvarchar(200);
-
-    SELECT @taskid = taskid, @status = statusid, @name = name
-    FROM dbo.tsk_stages
-    WHERE id = @id;
-
-    IF @taskid IS NULL
-    BEGIN
-        RAISERROR('Stage not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
-    BEGIN
-        RAISERROR('Only the author or the approver can approve stages.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND statusid = 5)
-    BEGIN
-        RAISERROR('The task is cancelled.', 16, 1);
-        RETURN;
-    END;
-
-    IF @status <> 3
-    BEGIN
-        RAISERROR('Only a stage that waits for approval can be approved.', 16, 1);
-        RETURN;
-    END;
-
-    UPDATE dbo.tsk_stages
-       SET statusid     = 4,
-           approvedby   = @userid,
-           approveddate = GETDATE(),
-           comment      = ISNULL(NULLIF(@comment, N''), comment)
-     WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, stageid, userid, action, comment)
-    VALUES (@taskid, @id, @userid, 'STAGEAPPROVE', N'approved stage "' + ISNULL(@name, '') + N'"');
-
-    IF @comment IS NOT NULL AND @comment <> N''
-    BEGIN
-        INSERT dbo.tsk_comments (taskid, stageid, userid, comment)
-        VALUES (@taskid, @id, @userid, @comment);
-    END;
-
-    EXEC dbo.sp_TaskRecalcStatus @taskid = @taskid;
-END;
-GO
-
-IF OBJECT_ID('dbo.sp_TaskStageReturn','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskStageReturn;
-GO
-CREATE PROCEDURE dbo.sp_TaskStageReturn
-    @id      int,
-    @userid  int,
-    @comment nvarchar(1000)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @taskid int, @status int, @name nvarchar(200);
-
-    SELECT @taskid = taskid, @status = statusid, @name = name
-    FROM dbo.tsk_stages
-    WHERE id = @id;
-
-    IF @taskid IS NULL
-    BEGIN
-        RAISERROR('Stage not found.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
-    BEGIN
-        RAISERROR('Only the author or the approver can return a stage.', 16, 1);
-        RETURN;
-    END;
-
-    IF EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND statusid = 5)
-    BEGIN
-        RAISERROR('The task is cancelled.', 16, 1);
-        RETURN;
-    END;
-
-    IF @comment IS NULL OR LTRIM(RTRIM(@comment)) = ''
-    BEGIN
-        RAISERROR('Please write a reason for returning the stage.', 16, 1);
-        RETURN;
-    END;
-
-    IF @status NOT IN (3, 4)
-    BEGIN
-        RAISERROR('Only a stage that waits for approval or is approved can be returned.', 16, 1);
-        RETURN;
-    END;
-
-    UPDATE dbo.tsk_stages
-       SET statusid     = 5,
-           approvedby   = NULL,
-           approveddate = NULL,
-           comment      = @comment
-     WHERE id = @id;
-
-    INSERT dbo.tsk_history (taskid, stageid, userid, action, comment)
-    VALUES (@taskid, @id, @userid, 'STAGERETURN', N'returned stage "' + ISNULL(@name, '') + N'" for revision');
-
-    INSERT dbo.tsk_comments (taskid, stageid, userid, comment)
-    VALUES (@taskid, @id, @userid, @comment);
-
-    EXEC dbo.sp_TaskRecalcStatus @taskid = @taskid;
-END;
-GO
-
-/* =====================================================================================
-   10. КОММЕНТАРИИ И ЛЕНТА СОБЫТИЙ
-   ===================================================================================== */
-
-IF OBJECT_ID('dbo.sp_TaskFeedList','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskFeedList;
-GO
-CREATE PROCEDURE dbo.sp_TaskFeedList
+CREATE PROCEDURE sp_TaskCommentsSelect
     @taskid int
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT  x.id,
-            x.kind,
-            x.userid,
-            x.username,
-            x.stagename,
-            x.message,
-            x.createdate
-    FROM (
-        SELECT  c.id                       AS id,
-                'comment'                  AS kind,
-                c.userid                   AS userid,
-                dbo.fn_TaskUserName(c.userid) AS username,
-                ISNULL(st.name, '')        AS stagename,
-                c.comment                  AS message,
-                c.createdate               AS createdate
-        FROM dbo.tsk_comments c
-        LEFT JOIN dbo.tsk_stages st ON st.id = c.stageid
-        WHERE c.taskid = @taskid AND c.isdeleted = 0
-
-        UNION ALL
-
-        SELECT  h.id,
-                'event',
-                ISNULL(h.userid, 0),
-                ISNULL(dbo.fn_TaskUserName(h.userid), 'system'),
-                ISNULL(st2.name, ''),
-                ISNULL(h.comment, ''),
-                h.createdate
-        FROM dbo.tsk_history h
-        LEFT JOIN dbo.tsk_stages st2 ON st2.id = h.stageid
-        WHERE h.taskid = @taskid
-    ) x
-    ORDER BY x.createdate DESC, x.id DESC;
+    SELECT c.id,
+           c.stageid,
+           ISNULL(g.name, '') AS stagename,
+           c.userid,
+           dbo.fn_TaskUserName(c.userid) AS username,
+           c.comment,
+           c.createdate
+    FROM TSK_COMMENTS c
+    LEFT JOIN TSK_STAGES g ON g.id = c.stageid
+    WHERE c.taskid = @taskid
+    ORDER BY c.createdate DESC, c.id DESC;
 END;
 GO
 
-IF OBJECT_ID('dbo.sp_TaskAddComment','P') IS NOT NULL
-    DROP PROCEDURE dbo.sp_TaskAddComment;
+IF OBJECT_ID('sp_TaskCommentAdd','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskCommentAdd;
 GO
-CREATE PROCEDURE dbo.sp_TaskAddComment
+CREATE PROCEDURE sp_TaskCommentAdd
     @taskid  int,
-    @stageid int           = NULL,
     @userid  int,
-    @comment nvarchar(max)
+    @comment nvarchar(max),
+    @stageid int = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @comment IS NULL OR LTRIM(RTRIM(@comment)) = ''
-    BEGIN
-        RAISERROR('Comment text is required.', 16, 1);
-        RETURN;
-    END;
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks WHERE id = @taskid AND isdeleted = 0)
-    BEGIN
-        RAISERROR('Task not found.', 16, 1);
-        RETURN;
-    END;
-
-    -- писать могут участники задачи: автор, контролёр, исполнители (задачи или этапа),
-    -- а также любой, кому задача видна в общем списке
-    IF NOT EXISTS (SELECT 1 FROM dbo.tsk_tasks t
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS t
                     WHERE t.id = @taskid
                       AND (t.authorid = @userid OR t.controllerid = @userid))
-       AND NOT EXISTS (SELECT 1 FROM dbo.tsk_assignees a WHERE a.taskid = @taskid AND a.userid = @userid)
-       AND NOT EXISTS (SELECT 1 FROM dbo.tsk_stages st WHERE st.taskid = @taskid AND st.assigneeid = @userid)
+       AND NOT EXISTS (SELECT 1 FROM TSK_ASSIGNEES a WHERE a.taskid = @taskid AND a.userid = @userid)
+       AND NOT EXISTS (SELECT 1 FROM TSK_STAGES g WHERE g.taskid = @taskid AND g.assigneeid = @userid)
     BEGIN
         RAISERROR('Only the task participants can comment on this task.', 16, 1);
         RETURN;
     END;
 
-    IF @comment IS NULL
-        SET @comment = N'';
-
-    INSERT dbo.tsk_comments (taskid, stageid, userid, comment)
+    INSERT TSK_COMMENTS (taskid, stageid, userid, comment)
     VALUES (@taskid, NULLIF(@stageid, 0), @userid, @comment);
 END;
-GO
-
-/* =====================================================================================
-   11. ПРОВЕРКА
-   ===================================================================================== */
-
-SELECT o.name AS objectname,
-       o.type_desc
-FROM sys.objects o
-WHERE o.name LIKE 'tsk[_]%'
-   OR o.name LIKE 'sp[_]Task%'
-   OR o.name LIKE 'fn[_]Task%'
-ORDER BY o.type_desc, o.name;
-GO
-
-PRINT 'Tasks module: installation finished.';
 GO

@@ -1,16 +1,11 @@
 ﻿using ComponentFactory.Krypton.Toolkit;
-using Odin.Global_Classes;
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace Odin.Personnel.Tasks
 {
-    /// <summary>
-    /// Создание / редактирование задачи: реквизиты, исполнители, этапы.
-    /// </summary>
     public partial class frm_TaskEdit : KryptonForm
     {
         public frm_TaskEdit()
@@ -36,7 +31,6 @@ namespace Odin.Personnel.Tasks
 
         DataTable _Users = null;
         DataTable _Stages = null;
-        DataTable _UsersForCombo = null;
 
         #endregion
 
@@ -57,14 +51,12 @@ namespace Odin.Personnel.Tasks
 
         private void InitGrids()
         {
-            // сотрудники
             gv_Users.AutoGenerateColumns = false;
             gv_Users.Columns.Clear();
 
             var chk = new DataGridViewCheckBoxColumn();
             chk.Name = "chk_Sel";
             chk.DataPropertyName = "selected";
-            chk.HeaderText = string.Empty;
             chk.Width = 30;
             chk.ReadOnly = false;
             gv_Users.Columns.Add(chk);
@@ -77,7 +69,6 @@ namespace Odin.Personnel.Tasks
             colUser.ReadOnly = true;
             gv_Users.Columns.Add(colUser);
 
-            // этапы
             gv_Stages.AutoGenerateColumns = false;
             gv_Stages.Columns.Clear();
             gv_Stages.DataSource = _Stages;
@@ -108,46 +99,35 @@ namespace Odin.Personnel.Tasks
 
         private void InitCombos()
         {
-            DataTable priorities = Tasks_BLL.GetPriorities();
-            cmb_Priority.DataSource = priorities;
+            cmb_Priority.DataSource = Tasks_BLL.GetPriorities();
             cmb_Priority.DisplayMember = "name";
             cmb_Priority.ValueMember = "id";
 
             _Users = Tasks_BLL.GetUsers();
-            if (!_Users.Columns.Contains("selected"))
-            {
-                _Users.Columns.Add("selected", typeof(bool));
-                _Users.Columns["selected"].DefaultValue = false;
-            }
-            foreach (DataRow dr in _Users.Rows)
-                dr["selected"] = false;
+            _Users.Columns.Add("selected", typeof(bool));
+            _Users.Columns["selected"].DefaultValue = false;
 
             gv_Users.EditMode = DataGridViewEditMode.EditOnEnter;
             gv_Users.DataSource = _Users;
 
-            _UsersForCombo = Tasks_BLL.GetUsers();
-            DataRow blank = _UsersForCombo.NewRow();
-            blank["id"] = 0;
-            blank["username"] = string.Empty;
-            blank["fullname"] = string.Empty;
-            blank["userlogin"] = string.Empty;
-            _UsersForCombo.Rows.InsertAt(blank, 0);
-
-            cmb_Controller.DataSource = _UsersForCombo;
+            cmb_Controller.DataSource = UsersForCombo();
             cmb_Controller.DisplayMember = "username";
             cmb_Controller.ValueMember = "id";
 
-            DataTable stageUsers = Tasks_BLL.GetUsers();
-            DataRow blank2 = stageUsers.NewRow();
-            blank2["id"] = 0;
-            blank2["username"] = string.Empty;
-            blank2["fullname"] = string.Empty;
-            blank2["userlogin"] = string.Empty;
-            stageUsers.Rows.InsertAt(blank2, 0);
-
-            cmb_StageAssignee.DataSource = stageUsers;
+            cmb_StageAssignee.DataSource = UsersForCombo();
             cmb_StageAssignee.DisplayMember = "username";
             cmb_StageAssignee.ValueMember = "id";
+        }
+
+        private static DataTable UsersForCombo()
+        {
+            DataTable users = Tasks_BLL.GetUsers();
+            DataRow blank = users.NewRow();
+            blank["id"] = 0;
+            blank["username"] = string.Empty;
+            blank["userlogin"] = string.Empty;
+            users.Rows.InsertAt(blank, 0);
+            return users;
         }
 
         #endregion
@@ -156,25 +136,15 @@ namespace Odin.Personnel.Tasks
 
         private static int ToInt(object value)
         {
-            if (value == null || value == DBNull.Value)
-                return 0;
-
-            try
-            {
-                return Convert.ToInt32(value);
-            }
-            catch
-            {
-                return 0;
-            }
+            return value == null || value == DBNull.Value ? 0 : Convert.ToInt32(value);
         }
 
         private string UserNameById(int userid)
         {
-            if (userid == 0 || _UsersForCombo == null)
+            if (userid == 0 || _Users == null)
                 return string.Empty;
 
-            foreach (DataRow dr in _UsersForCombo.Rows)
+            foreach (DataRow dr in _Users.Rows)
             {
                 if (ToInt(dr["id"]) == userid)
                     return dr["username"].ToString();
@@ -187,22 +157,9 @@ namespace Odin.Personnel.Tasks
         {
             var res = new List<int>();
 
-            if (_Users == null)
-                return res;
-
             foreach (DataRow dr in _Users.Rows)
             {
-                bool selected = false;
-                try
-                {
-                    selected = Convert.ToBoolean(dr["selected"]);
-                }
-                catch
-                {
-                    selected = false;
-                }
-
-                if (selected)
+                if (Convert.ToBoolean(dr["selected"]))
                     res.Add(ToInt(dr["id"]));
             }
 
@@ -221,60 +178,48 @@ namespace Odin.Personnel.Tasks
 
         private void UpdateAssigneesLabel()
         {
-            int cnt = SelectedUserIds().Count;
-            lbl_Assignees.Values.Text = "Assignees (checked: " + cnt.ToString() + ")";
+            lbl_Assignees.Values.Text = "Assignees (checked: " + SelectedUserIds().Count + ")";
         }
 
         private void LoadTask()
         {
-            DataTable data = Tasks_BLL.GetTask(_TaskId);
-            if (data.Rows.Count == 0)
-            {
-                MessageBox.Show(this, "Task not found.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                DialogResult = DialogResult.Cancel;
-                Close();
-                return;
-            }
-
-            DataRow dr = data.Rows[0];
+            DataRow dr = Tasks_BLL.GetTask(_TaskId, _UserId).Rows[0];
 
             this.Text = "Task " + dr["taskno"] + " - " + dr["subject"];
             txt_Subject.Text = dr["subject"].ToString();
-            txt_Description.Text = dr["description"] == DBNull.Value ? string.Empty : dr["description"].ToString();
+            txt_Description.Text = dr["description"].ToString();
             cmb_Priority.SelectedValue = ToInt(dr["priorityid"]);
-
-            int controllerid = ToInt(dr["controllerid"]);
-            cmb_Controller.SelectedValue = controllerid;
-
+            cmb_Controller.SelectedValue = ToInt(dr["controllerid"]);
             dt_Due.Value = dr["duedate"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["duedate"]);
 
-            // исполнители
             var ids = new List<int>();
-            DataTable assignees = Tasks_BLL.GetAssignees(_TaskId);
-            foreach (DataRow ar in assignees.Rows)
+            foreach (DataRow ar in Tasks_BLL.GetAssignees(_TaskId).Rows)
                 ids.Add(ToInt(ar["userid"]));
             SetCheckedUsers(ids);
 
-            // этапы
-            DataTable stages = Tasks_BLL.GetStages(_TaskId);
             _Stages.Clear();
-            foreach (DataRow sr in stages.Rows)
-            {
-                DataRow row = _Stages.NewRow();
-                row["id"] = ToInt(sr["id"]);
-                row["seq"] = ToInt(sr["seq"]);
-                row["name"] = sr["name"].ToString();
-                row["assigneeid"] = ToInt(sr["assigneeid"]);
-                row["assignee"] = sr["assignee"].ToString();
-                row["duedate"] = sr["duedate"] == DBNull.Value ? (object)DBNull.Value : sr["duedate"];
-                row["statusid"] = ToInt(sr["statusid"]);
-                row["status"] = sr["status"].ToString();
-                _Stages.Rows.Add(row);
-            }
+            foreach (DataRow sr in Tasks_BLL.GetStages(_TaskId).Rows)
+                AddStageRow(ToInt(sr["id"]), ToInt(sr["seq"]), sr["name"].ToString(), ToInt(sr["assigneeid"]),
+                            sr["duedate"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(sr["duedate"]),
+                            ToInt(sr["statusid"]), sr["status"].ToString());
 
-            lbl_Info.Values.Text = "Status: " + dr["status"] + "   |   Created: " +
+            lbl_Info.Values.Text = dr["status"] + ", created " +
                                    Convert.ToDateTime(dr["createdate"]).ToString("dd.MM.yyyy") +
-                                   "   |   Author: " + dr["author"];
+                                   ", author " + dr["author"];
+        }
+
+        private void AddStageRow(int id, int seq, string name, int assigneeid, DateTime? duedate, int statusid, string status)
+        {
+            DataRow dr = _Stages.NewRow();
+            dr["id"] = id;
+            dr["seq"] = seq;
+            dr["name"] = name;
+            dr["assigneeid"] = assigneeid;
+            dr["assignee"] = UserNameById(assigneeid);
+            dr["duedate"] = duedate == null ? (object)DBNull.Value : duedate.Value;
+            dr["statusid"] = statusid;
+            dr["status"] = status;
+            _Stages.Rows.Add(dr);
         }
 
         private void SavePendingStages(int taskid)
@@ -286,9 +231,7 @@ namespace Odin.Personnel.Tasks
 
                 DateTime? duedate = dr["duedate"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["duedate"]);
 
-                int stageid = BLL.SaveStage(0, taskid, dr["name"].ToString(), null,
-                                            ToInt(dr["assigneeid"]), duedate, _UserId);
-                dr["id"] = stageid;
+                dr["id"] = BLL.AddStage(taskid, dr["name"].ToString(), ToInt(dr["assigneeid"]), duedate, _UserId);
                 dr["statusid"] = StageState.New;
                 dr["status"] = "New";
             }
@@ -300,52 +243,27 @@ namespace Odin.Personnel.Tasks
 
         private void frm_TaskEdit_Load(object sender, EventArgs e)
         {
-            if (_UserId == 0)
-                _UserId = Tasks_BLL.GetCurrentUserId();
+            InitCombos();
 
-            if (_UserId == 0)
+            if (_TaskId != 0)
             {
-                MessageBox.Show(this,
-                    "Cannot identify the current user: login '" + Environment.UserName +
-                    "' was not found in bas_users.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                DialogResult = DialogResult.Cancel;
-                Close();
+                LoadTask();
                 return;
             }
 
-            try
-            {
-                InitCombos();
-
-                if (_TaskId != 0)
-                {
-                    LoadTask();
-                }
-                else
-                {
-                    this.Text = "New task";
-                    cmb_Priority.SelectedValue = 2;
-                    lbl_Info.Values.Text = "Check the assignees, add at least one stage - the task is closed through its stages.";
-                    UpdateAssigneesLabel();
-                }
-            }
-            catch (Exception ex)
-            {
-                Tasks_BLL.ShowError(this, ex);
-            }
+            this.Text = "New task";
+            cmb_Priority.SelectedValue = 2;
+            UpdateAssigneesLabel();
+            lbl_Info.Values.Text = "Check the assignees and add at least one stage.";
         }
 
         private void txt_UserFilter_TextChanged(object sender, EventArgs e)
         {
-            if (_Users == null)
-                return;
-
             string filter = txt_UserFilter.Text.Trim().Replace("'", "''");
 
-            if (filter.Length == 0)
-                _Users.DefaultView.RowFilter = string.Empty;
-            else
-                _Users.DefaultView.RowFilter = "username like '%" + filter + "%' or userlogin like '%" + filter + "%'";
+            _Users.DefaultView.RowFilter = filter.Length == 0
+                ? string.Empty
+                : "username like '%" + filter + "%' or userlogin like '%" + filter + "%'";
         }
 
         private void gv_Users_CurrentCellDirtyStateChanged(object sender, EventArgs e)
@@ -369,16 +287,8 @@ namespace Odin.Personnel.Tasks
 
             int assigneeid = ToInt(cmb_StageAssignee.SelectedValue);
 
-            DataRow dr = _Stages.NewRow();
-            dr["id"] = 0;
-            dr["seq"] = _Stages.Rows.Count + 1;
-            dr["name"] = name;
-            dr["assigneeid"] = assigneeid;
-            dr["assignee"] = UserNameById(assigneeid);
-            dr["duedate"] = dt_StageDue.Value == null ? (object)DBNull.Value : dt_StageDue.Value.Value;
-            dr["statusid"] = StageState.New;
-            dr["status"] = "New";
-            _Stages.Rows.Add(dr);
+            AddStageRow(0, _Stages.Rows.Count + 1, name, assigneeid, dt_StageDue.Value,
+                        StageState.New, "New");
 
             txt_StageName.Text = string.Empty;
             dt_StageDue.Value = null;
@@ -391,6 +301,7 @@ namespace Odin.Personnel.Tasks
                 return;
 
             DataRowView drv = gv_Stages.CurrentRow.DataBoundItem as DataRowView;
+
             if (drv == null)
                 return;
 
@@ -406,9 +317,8 @@ namespace Odin.Personnel.Tasks
 
             if (stageid != 0)
             {
-                DialogResult res = MessageBox.Show(this, "Remove stage '" + drv["name"] + "'?", "Tasks",
-                                                   MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                if (res != DialogResult.Yes)
+                if (MessageBox.Show(this, "Remove stage '" + drv["name"] + "'?", "Tasks",
+                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                     return;
 
                 try
@@ -438,6 +348,7 @@ namespace Odin.Personnel.Tasks
             }
 
             var users = SelectedUserIds();
+
             if (users.Count == 0)
             {
                 MessageBox.Show(this, "Check at least one assignee.", "Tasks",
@@ -447,33 +358,23 @@ namespace Odin.Personnel.Tasks
 
             if (_Stages.Rows.Count == 0)
             {
-                MessageBox.Show(this, "Add at least one stage - the task is closed through its stages.", "Tasks",
+                MessageBox.Show(this, "Add at least one stage.", "Tasks",
                                 MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             int priorityid = ToInt(cmb_Priority.SelectedValue);
-            if (priorityid == 0)
-                priorityid = 2;
-
             int controllerid = ToInt(cmb_Controller.SelectedValue);
 
             try
             {
-                int id = BLL.SaveTask(_TaskId, subject, txt_Description.Text, priorityid, controllerid,
-                                      dt_Due.Value, _UserId);
+                if (_TaskId == 0)
+                    _TaskId = BLL.AddTask(subject, txt_Description.Text, priorityid, controllerid, dt_Due.Value, _UserId);
+                else
+                    BLL.EditTask(_TaskId, subject, txt_Description.Text, priorityid, controllerid, dt_Due.Value, _UserId);
 
-                if (id == 0)
-                {
-                    MessageBox.Show(this, "The task was not saved. Check the database objects (db/tasks_module.sql).",
-                                    "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                _TaskId = id;
-
-                BLL.SyncAssignees(id, users, _UserId);
-                SavePendingStages(id);
+                BLL.SyncAssignees(_TaskId, users, _UserId);
+                SavePendingStages(_TaskId);
 
                 DialogResult = DialogResult.OK;
                 Close();

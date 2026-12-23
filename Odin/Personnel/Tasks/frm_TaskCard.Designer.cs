@@ -53,16 +53,14 @@
             this.dt_StageDue = new Odin.CustomControls.NullableDateTimePicker();
             this.btn_AddStage = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             this.btn_DelStage = new ComponentFactory.Krypton.Toolkit.KryptonButton();
-            this.gv_Feed = new ComponentFactory.Krypton.Toolkit.KryptonDataGridView();
+            this.gv_Comments = new ComponentFactory.Krypton.Toolkit.KryptonDataGridView();
             this.lbl_FeedHint = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
             this.pn_Comment = new ComponentFactory.Krypton.Toolkit.KryptonPanel();
             this.txt_Comment = new ComponentFactory.Krypton.Toolkit.KryptonTextBox();
             this.btn_AddComment = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             this.pn_Footer = new ComponentFactory.Krypton.Toolkit.KryptonPanel();
-            this.btn_Take = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             this.btn_CancelTask = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             this.btn_Edit = new ComponentFactory.Krypton.Toolkit.KryptonButton();
-            this.lbl_Hint = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
             this.btn_Close = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Header)).BeginInit();
             this.pn_Header.SuspendLayout();
@@ -75,7 +73,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.gv_Stages)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pn_StageActions)).BeginInit();
             this.pn_StageActions.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.gv_Feed)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.gv_Comments)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Comment)).BeginInit();
             this.pn_Comment.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Footer)).BeginInit();
@@ -194,7 +192,7 @@
             // 
             // split.Panel2
             // 
-            this.split.Panel2.Controls.Add(this.gv_Feed);
+            this.split.Panel2.Controls.Add(this.gv_Comments);
             this.split.Panel2.Controls.Add(this.lbl_FeedHint);
             this.split.Panel2.Controls.Add(this.pn_Comment);
             this.split.Panel2MinSize = 150;
@@ -347,24 +345,24 @@
             this.btn_DelStage.Values.Text = "Remove stage";
             this.btn_DelStage.Click += new System.EventHandler(this.btn_DelStage_Click);
             // 
-            // gv_Feed
+            // gv_Comments
             // 
-            this.gv_Feed.AllowUserToAddRows = false;
-            this.gv_Feed.AllowUserToDeleteRows = false;
-            this.gv_Feed.AllowUserToResizeRows = false;
-            this.gv_Feed.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.gv_Comments.AllowUserToAddRows = false;
+            this.gv_Comments.AllowUserToDeleteRows = false;
+            this.gv_Comments.AllowUserToResizeRows = false;
+            this.gv_Comments.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
             | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.gv_Feed.AutoGenerateColumns = false;
-            this.gv_Feed.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            this.gv_Feed.Location = new System.Drawing.Point(10, 32);
-            this.gv_Feed.MultiSelect = false;
-            this.gv_Feed.Name = "gv_Feed";
-            this.gv_Feed.ReadOnly = true;
-            this.gv_Feed.RowHeadersWidth = 18;
-            this.gv_Feed.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.gv_Feed.Size = new System.Drawing.Size(1040, 100);
-            this.gv_Feed.TabIndex = 1;
+            this.gv_Comments.AutoGenerateColumns = false;
+            this.gv_Comments.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            this.gv_Comments.Location = new System.Drawing.Point(10, 32);
+            this.gv_Comments.MultiSelect = false;
+            this.gv_Comments.Name = "gv_Comments";
+            this.gv_Comments.ReadOnly = true;
+            this.gv_Comments.RowHeadersWidth = 18;
+            this.gv_Comments.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.gv_Comments.Size = new System.Drawing.Size(1040, 100);
+            this.gv_Comments.TabIndex = 1;
             // 
             // lbl_FeedHint
             // 
@@ -373,7 +371,7 @@
             this.lbl_FeedHint.Name = "lbl_FeedHint";
             this.lbl_FeedHint.Size = new System.Drawing.Size(300, 20);
             this.lbl_FeedHint.TabIndex = 0;
-            this.lbl_FeedHint.Values.Text = "Comments and task history";
+            this.lbl_FeedHint.Values.Text = "Comments";
             // 
             // pn_Comment
             // 
@@ -406,10 +404,8 @@
             // 
             // pn_Footer
             // 
-            this.pn_Footer.Controls.Add(this.btn_Take);
             this.pn_Footer.Controls.Add(this.btn_CancelTask);
             this.pn_Footer.Controls.Add(this.btn_Edit);
-            this.pn_Footer.Controls.Add(this.lbl_Hint);
             this.pn_Footer.Controls.Add(this.btn_Close);
             this.pn_Footer.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pn_Footer.Location = new System.Drawing.Point(0, 660);
@@ -418,18 +414,9 @@
             this.pn_Footer.Size = new System.Drawing.Size(1060, 56);
             this.pn_Footer.TabIndex = 2;
             // 
-            // btn_Take
-            // 
-            this.btn_Take.Location = new System.Drawing.Point(10, 11);
-            this.btn_Take.Name = "btn_Take";
-            this.btn_Take.Size = new System.Drawing.Size(150, 34);
-            this.btn_Take.TabIndex = 0;
-            this.btn_Take.Values.Text = "Take into work";
-            this.btn_Take.Click += new System.EventHandler(this.btn_Take_Click);
-            // 
             // btn_CancelTask
             // 
-            this.btn_CancelTask.Location = new System.Drawing.Point(168, 11);
+            this.btn_CancelTask.Location = new System.Drawing.Point(10, 11);
             this.btn_CancelTask.Name = "btn_CancelTask";
             this.btn_CancelTask.Size = new System.Drawing.Size(130, 34);
             this.btn_CancelTask.TabIndex = 1;
@@ -438,20 +425,12 @@
             // 
             // btn_Edit
             // 
-            this.btn_Edit.Location = new System.Drawing.Point(306, 11);
+            this.btn_Edit.Location = new System.Drawing.Point(148, 11);
             this.btn_Edit.Name = "btn_Edit";
             this.btn_Edit.Size = new System.Drawing.Size(100, 34);
             this.btn_Edit.TabIndex = 2;
             this.btn_Edit.Values.Text = "Edit";
             this.btn_Edit.Click += new System.EventHandler(this.btn_Edit_Click);
-            // 
-            // lbl_Hint
-            // 
-            this.lbl_Hint.Location = new System.Drawing.Point(420, 18);
-            this.lbl_Hint.Name = "lbl_Hint";
-            this.lbl_Hint.Size = new System.Drawing.Size(3, 2);
-            this.lbl_Hint.TabIndex = 3;
-            this.lbl_Hint.Values.Text = "";
             // 
             // btn_Close
             // 
@@ -489,7 +468,7 @@
             this.pn_StageActions.ResumeLayout(false);
             this.pn_StageActions.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pn_StageActions)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.gv_Feed)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.gv_Comments)).EndInit();
             this.pn_Comment.ResumeLayout(false);
             this.pn_Comment.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Comment)).EndInit();
@@ -528,16 +507,14 @@
         private Odin.CustomControls.NullableDateTimePicker dt_StageDue;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_AddStage;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_DelStage;
-        private ComponentFactory.Krypton.Toolkit.KryptonDataGridView gv_Feed;
+        private ComponentFactory.Krypton.Toolkit.KryptonDataGridView gv_Comments;
         private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_FeedHint;
         private ComponentFactory.Krypton.Toolkit.KryptonPanel pn_Comment;
         private ComponentFactory.Krypton.Toolkit.KryptonTextBox txt_Comment;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_AddComment;
         private ComponentFactory.Krypton.Toolkit.KryptonPanel pn_Footer;
-        private ComponentFactory.Krypton.Toolkit.KryptonButton btn_Take;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_CancelTask;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_Edit;
-        private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_Hint;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_Close;
     }
 }

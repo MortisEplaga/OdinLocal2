@@ -1,16 +1,12 @@
 ﻿using ComponentFactory.Krypton.Toolkit;
 using Odin.Global_Classes;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 
 namespace Odin.Personnel.Tasks
 {
-    /// <summary>
-    /// Карточка задачи: этапы с подтверждением, лента комментариев и событий.
-    /// </summary>
     public partial class frm_TaskCard : KryptonForm
     {
         public frm_TaskCard()
@@ -34,10 +30,7 @@ namespace Odin.Personnel.Tasks
         int _UserId = 0;
         int _AuthorId = 0;
         int _ControllerId = 0;
-        int _TaskStatusId = 0;
-
-        bool _IamAssignee = false;
-        bool _IamStageAssignee = false;
+        int _StatusId = 0;
 
         bool CanManage
         {
@@ -46,7 +39,7 @@ namespace Odin.Personnel.Tasks
 
         bool TaskOpen
         {
-            get { return _TaskStatusId != TaskState.Done && _TaskStatusId != TaskState.Cancelled; }
+            get { return _StatusId != TaskState.Done && _StatusId != TaskState.Cancelled; }
         }
 
         #endregion
@@ -69,13 +62,12 @@ namespace Odin.Personnel.Tasks
             AddColumn(gv_Stages, "cn_st_statusid", "statusid", "statusid", 30, false, "");
             AddColumn(gv_Stages, "cn_st_assigneeid", "assigneeid", "assigneeid", 30, false, "");
 
-            gv_Feed.AutoGenerateColumns = false;
-            gv_Feed.Columns.Clear();
-            AddColumn(gv_Feed, "cn_fd_date", "createdate", "Date", 115, true, "dd.MM.yyyy HH:mm");
-            AddColumn(gv_Feed, "cn_fd_user", "username", "User", 140, true, "");
-            AddColumn(gv_Feed, "cn_fd_stage", "stagename", "Stage", 130, true, "");
-            AddColumn(gv_Feed, "cn_fd_message", "message", "Comment / event", 620, true, "");
-            AddColumn(gv_Feed, "cn_fd_kind", "kind", "kind", 30, false, "");
+            gv_Comments.AutoGenerateColumns = false;
+            gv_Comments.Columns.Clear();
+            AddColumn(gv_Comments, "cn_cm_date", "createdate", "Date", 115, true, "dd.MM.yyyy HH:mm");
+            AddColumn(gv_Comments, "cn_cm_user", "username", "User", 140, true, "");
+            AddColumn(gv_Comments, "cn_cm_stage", "stagename", "Stage", 130, true, "");
+            AddColumn(gv_Comments, "cn_cm_text", "comment", "Comment", 620, true, "");
         }
 
         private static void AddColumn(DataGridView grid, string name, string prop, string header,
@@ -100,7 +92,6 @@ namespace Odin.Personnel.Tasks
             DataRow blank = users.NewRow();
             blank["id"] = 0;
             blank["username"] = string.Empty;
-            blank["fullname"] = string.Empty;
             blank["userlogin"] = string.Empty;
             users.Rows.InsertAt(blank, 0);
 
@@ -115,17 +106,7 @@ namespace Odin.Personnel.Tasks
 
         private static int ToInt(object value)
         {
-            if (value == null || value == DBNull.Value)
-                return 0;
-
-            try
-            {
-                return Convert.ToInt32(value);
-            }
-            catch
-            {
-                return 0;
-            }
+            return value == null || value == DBNull.Value ? 0 : Convert.ToInt32(value);
         }
 
         private void FillAll()
@@ -134,8 +115,7 @@ namespace Odin.Personnel.Tasks
             {
                 FillHeader();
                 FillStages();
-                FillFeed();
-                UpdateButtons();
+                FillComments();
             }
             catch (Exception ex)
             {
@@ -145,66 +125,24 @@ namespace Odin.Personnel.Tasks
 
         private void FillHeader()
         {
-            DataTable data = Tasks_BLL.GetTask(_TaskId);
-
-            if (data.Rows.Count == 0)
-            {
-                MessageBox.Show(this, "Task not found.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                DialogResult = DialogResult.Cancel;
-                Close();
-                return;
-            }
-
-            DataRow dr = data.Rows[0];
+            DataRow dr = Tasks_BLL.GetTask(_TaskId, _UserId).Rows[0];
 
             _AuthorId = ToInt(dr["authorid"]);
             _ControllerId = ToInt(dr["controllerid"]);
-            _TaskStatusId = ToInt(dr["statusid"]);
+            _StatusId = ToInt(dr["statusid"]);
 
             this.Text = "Task " + dr["taskno"];
-
             lbl_Number.Values.Text = dr["taskno"].ToString();
             lbl_Status.Values.Text = "Status: " + dr["status"];
             lbl_Priority.Values.Text = "Priority: " + dr["priority"];
-
-            string due = dr["duedate"] == DBNull.Value
+            lbl_Due.Values.Text = "Due: " + (dr["duedate"] == DBNull.Value
                 ? "not set"
-                : Convert.ToDateTime(dr["duedate"]).ToString("dd.MM.yyyy");
-
-            if (ToInt(dr["isoverdue"]) == 1)
-                due = due + "  (OVERDUE)";
-
-            lbl_Due.Values.Text = "Due: " + due;
+                : Convert.ToDateTime(dr["duedate"]).ToString("dd.MM.yyyy")) +
+                (ToInt(dr["isoverdue"]) == 1 ? "  (overdue)" : "");
             txt_Subject.Text = dr["subject"].ToString();
-
             lbl_Author.Values.Text = "Author: " + dr["author"];
-            lbl_Controller.Values.Text = "Approves: " +
-                (dr["controllerid"] == DBNull.Value ? "-" : dr["controller"].ToString());
+            lbl_Controller.Values.Text = "Approves: " + dr["controller"];
             lbl_Assignees.Values.Text = "Assignees: " + dr["assignees"];
-
-            // кто я в этой задаче
-            _IamAssignee = false;
-            _IamStageAssignee = false;
-
-            DataTable assignees = Tasks_BLL.GetAssignees(_TaskId);
-            foreach (DataRow ar in assignees.Rows)
-            {
-                if (ToInt(ar["userid"]) == _UserId)
-                    _IamAssignee = true;
-            }
-
-            DataTable stages = Tasks_BLL.GetStages(_TaskId);
-            foreach (DataRow sr in stages.Rows)
-            {
-                if (ToInt(sr["assigneeid"]) == _UserId)
-                    _IamStageAssignee = true;
-            }
-
-            lbl_Hint.Values.Text = CanManage
-                ? "You are the author or the approver: you can approve or return stages."
-                : (_IamAssignee || _IamStageAssignee
-                    ? "You are an assignee: start the stage, do the work and submit it for approval."
-                    : "You can comment on this task.");
         }
 
         private void FillStages()
@@ -217,12 +155,10 @@ namespace Odin.Personnel.Tasks
         {
             foreach (DataGridViewRow row in gv_Stages.Rows)
             {
-                int statusid = ToInt(row.Cells["cn_st_statusid"].Value);
-
                 row.DefaultCellStyle.BackColor = Color.White;
                 row.DefaultCellStyle.ForeColor = Color.Black;
 
-                switch (statusid)
+                switch (ToInt(row.Cells["cn_st_statusid"].Value))
                 {
                     case StageState.InProgress:
                         row.DefaultCellStyle.BackColor = Color.AliceBlue;
@@ -241,100 +177,73 @@ namespace Odin.Personnel.Tasks
             }
         }
 
-        private void FillFeed()
+        private void FillComments()
         {
-            gv_Feed.DataSource = Tasks_BLL.GetFeed(_TaskId);
-            SetFeedColors();
-        }
-
-        private void SetFeedColors()
-        {
-            foreach (DataGridViewRow row in gv_Feed.Rows)
-            {
-                if (row.Cells["cn_fd_kind"].Value != null &&
-                    row.Cells["cn_fd_kind"].Value.ToString() == "event")
-                {
-                    row.DefaultCellStyle.ForeColor = Color.DimGray;
-                }
-                else
-                {
-                    row.DefaultCellStyle.ForeColor = Color.Black;
-                }
-            }
+            gv_Comments.DataSource = Tasks_BLL.GetComments(_TaskId);
         }
 
         private int SelectedStageId()
         {
-            if (gv_Stages.CurrentRow == null)
-                return 0;
-
-            return ToInt(gv_Stages.CurrentRow.Cells["cn_st_id"].Value);
+            return gv_Stages.CurrentRow == null ? 0 : ToInt(gv_Stages.CurrentRow.Cells["cn_st_id"].Value);
         }
 
         private int SelectedStageStatusId()
         {
-            if (gv_Stages.CurrentRow == null)
-                return 0;
-
-            return ToInt(gv_Stages.CurrentRow.Cells["cn_st_statusid"].Value);
+            return gv_Stages.CurrentRow == null ? 0 : ToInt(gv_Stages.CurrentRow.Cells["cn_st_statusid"].Value);
         }
 
         private int SelectedStageAssigneeId()
         {
-            if (gv_Stages.CurrentRow == null)
-                return 0;
-
-            return ToInt(gv_Stages.CurrentRow.Cells["cn_st_assigneeid"].Value);
+            return gv_Stages.CurrentRow == null ? 0 : ToInt(gv_Stages.CurrentRow.Cells["cn_st_assigneeid"].Value);
         }
 
         private void UpdateButtons()
         {
-            int st = SelectedStageStatusId();
-            int stageassignee = SelectedStageAssigneeId();
-            bool stageMenu = CanManage && TaskOpen;
-            bool isStageAssignee = stageassignee != 0 && stageassignee == _UserId;
+            int stageid = SelectedStageStatusId();
+            bool mine = SelectedStageAssigneeId() == _UserId;
+            bool manage = CanManage && TaskOpen;
 
-            btn_Start.Enabled = TaskOpen && (st == StageState.New || st == StageState.Returned) &&
-                                (isStageAssignee || CanManage);
-            btn_Submit.Enabled = TaskOpen && st == StageState.InProgress && (isStageAssignee || CanManage);
-            btn_Approve.Enabled = TaskOpen && st == StageState.OnApproval && CanManage;
-            btn_Return.Enabled = TaskOpen && (st == StageState.OnApproval || st == StageState.Approved) && CanManage;
+            btn_Start.Enabled = TaskOpen && (stageid == StageState.New || stageid == StageState.Returned) && (mine || manage);
+            btn_Submit.Enabled = TaskOpen && stageid == StageState.InProgress && (mine || manage);
+            btn_Approve.Enabled = TaskOpen && stageid == StageState.OnApproval && CanManage;
+            btn_Return.Enabled = TaskOpen && (stageid == StageState.OnApproval || stageid == StageState.Approved) && CanManage;
 
-            txt_StageName.Enabled = stageMenu;
-            cmb_StageAssignee.Enabled = stageMenu;
-            dt_StageDue.Enabled = stageMenu;
-            btn_AddStage.Enabled = stageMenu;
-            btn_DelStage.Enabled = stageMenu && (st == StageState.New || st == StageState.Returned);
+            txt_StageName.Enabled = manage;
+            cmb_StageAssignee.Enabled = manage;
+            dt_StageDue.Enabled = manage;
+            btn_AddStage.Enabled = manage;
+            btn_DelStage.Enabled = manage && (stageid == StageState.New || stageid == StageState.Returned);
 
-            btn_Take.Enabled = TaskOpen && (_IamAssignee || _IamStageAssignee || CanManage);
-            btn_CancelTask.Enabled = CanManage && TaskOpen;
-            btn_Edit.Enabled = CanManage && TaskOpen;
+            btn_CancelTask.Enabled = manage;
+            btn_Edit.Enabled = manage;
         }
 
-        /// <summary>
-        /// Запрос комментария. Возвращает null, если пользователь отказался.
-        /// </summary>
         private string AskComment(string caption, string prompt, bool required)
         {
             while (true)
             {
                 string text = string.Empty;
-                DialogResult res = Helper.InputBox(caption, prompt, ref text);
 
-                if (res != DialogResult.OK)
+                if (Helper.InputBox(caption, prompt, ref text) != DialogResult.OK)
                     return null;
 
-                text = (text ?? string.Empty).Trim();
+                text = text.Trim();
 
-                if (text.Length == 0 && required)
-                {
-                    MessageBox.Show(this, "Please write a comment.", "Tasks",
-                                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    continue;
-                }
-
-                return text;
+                if (text.Length > 0 || !required)
+                    return text;
             }
+        }
+
+        private void SetStatus(int statusid, string comment)
+        {
+            int id = SelectedStageId();
+
+            if (id == 0)
+                return;
+
+            BLL.SetStageStatus(id, statusid, comment, _UserId);
+            FillAll();
+            UpdateButtons();
         }
 
         #endregion
@@ -343,33 +252,15 @@ namespace Odin.Personnel.Tasks
 
         private void frm_TaskCard_Load(object sender, EventArgs e)
         {
-            if (_UserId == 0)
-                _UserId = Tasks_BLL.GetCurrentUserId();
-
-            if (_UserId == 0)
-            {
-                MessageBox.Show(this,
-                    "Cannot identify the current user: login '" + Environment.UserName +
-                    "' was not found in bas_users.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                DialogResult = DialogResult.Cancel;
-                Close();
-                return;
-            }
-
-            try
-            {
-                LoadStageAssignees();
-                FillAll();
-            }
-            catch (Exception ex)
-            {
-                Tasks_BLL.ShowError(this, ex);
-            }
+            LoadStageAssignees();
+            FillAll();
+            UpdateButtons();
         }
 
         private void btn_Refresh_Click(object sender, EventArgs e)
         {
             FillAll();
+            UpdateButtons();
         }
 
         private void gv_Stages_SelectionChanged(object sender, EventArgs e)
@@ -379,14 +270,9 @@ namespace Odin.Personnel.Tasks
 
         private void btn_Start_Click(object sender, EventArgs e)
         {
-            int id = SelectedStageId();
-            if (id == 0)
-                return;
-
             try
             {
-                BLL.StartStage(id, _UserId);
-                FillAll();
+                SetStatus(StageState.InProgress, null);
             }
             catch (Exception ex)
             {
@@ -396,18 +282,14 @@ namespace Odin.Personnel.Tasks
 
         private void btn_Submit_Click(object sender, EventArgs e)
         {
-            int id = SelectedStageId();
-            if (id == 0)
-                return;
-
             string comment = AskComment("Submit stage", "Comment for the approver (optional):", false);
+
             if (comment == null)
                 return;
 
             try
             {
-                BLL.SubmitStage(id, _UserId, comment);
-                FillAll();
+                SetStatus(StageState.OnApproval, comment);
             }
             catch (Exception ex)
             {
@@ -417,18 +299,14 @@ namespace Odin.Personnel.Tasks
 
         private void btn_Approve_Click(object sender, EventArgs e)
         {
-            int id = SelectedStageId();
-            if (id == 0)
-                return;
-
             string comment = AskComment("Approve stage", "Comment (optional):", false);
+
             if (comment == null)
                 return;
 
             try
             {
-                BLL.ApproveStage(id, _UserId, comment);
-                FillAll();
+                SetStatus(StageState.Approved, comment);
             }
             catch (Exception ex)
             {
@@ -438,18 +316,14 @@ namespace Odin.Personnel.Tasks
 
         private void btn_Return_Click(object sender, EventArgs e)
         {
-            int id = SelectedStageId();
-            if (id == 0)
-                return;
-
             string comment = AskComment("Return stage", "What has to be corrected?", true);
+
             if (string.IsNullOrEmpty(comment))
                 return;
 
             try
             {
-                BLL.ReturnStage(id, _UserId, comment);
-                FillAll();
+                SetStatus(StageState.Returned, comment);
             }
             catch (Exception ex)
             {
@@ -468,15 +342,13 @@ namespace Odin.Personnel.Tasks
                 return;
             }
 
-            int assigneeid = ToInt(cmb_StageAssignee.SelectedValue);
-            DateTime? duedate = dt_StageDue.Value;
-
             try
             {
-                BLL.SaveStage(0, _TaskId, name, null, assigneeid, duedate, _UserId);
+                BLL.AddStage(_TaskId, name, ToInt(cmb_StageAssignee.SelectedValue), dt_StageDue.Value, _UserId);
                 txt_StageName.Text = string.Empty;
                 dt_StageDue.Value = null;
                 FillAll();
+                UpdateButtons();
             }
             catch (Exception ex)
             {
@@ -487,6 +359,7 @@ namespace Odin.Personnel.Tasks
         private void btn_DelStage_Click(object sender, EventArgs e)
         {
             int id = SelectedStageId();
+
             if (id == 0)
                 return;
 
@@ -498,6 +371,7 @@ namespace Odin.Personnel.Tasks
             {
                 BLL.DeleteStage(id, _UserId);
                 FillAll();
+                UpdateButtons();
             }
             catch (Exception ex)
             {
@@ -511,8 +385,7 @@ namespace Odin.Personnel.Tasks
 
             if (text.Length == 0)
             {
-                MessageBox.Show(this, "Write a comment first.", "Tasks",
-                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "Write a comment first.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 txt_Comment.Focus();
                 return;
             }
@@ -521,20 +394,7 @@ namespace Odin.Personnel.Tasks
             {
                 BLL.AddComment(_TaskId, 0, _UserId, text);
                 txt_Comment.Text = string.Empty;
-                FillFeed();
-            }
-            catch (Exception ex)
-            {
-                Tasks_BLL.ShowError(this, ex);
-            }
-        }
-
-        private void btn_Take_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                BLL.TakeTask(_TaskId, _UserId);
-                FillAll();
+                FillComments();
             }
             catch (Exception ex)
             {
@@ -548,14 +408,11 @@ namespace Odin.Personnel.Tasks
                                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
-            string comment = AskComment("Cancel task", "Reason (optional):", false);
-            if (comment == null)
-                return;
-
             try
             {
-                BLL.CancelTask(_TaskId, _UserId, comment);
+                BLL.CancelTask(_TaskId, _UserId);
                 FillAll();
+                UpdateButtons();
             }
             catch (Exception ex)
             {
@@ -568,7 +425,10 @@ namespace Odin.Personnel.Tasks
             using (var frm = new frm_TaskEdit(_TaskId, _UserId))
             {
                 if (frm.ShowDialog(this) == DialogResult.OK)
+                {
                     FillAll();
+                    UpdateButtons();
+                }
             }
         }
 

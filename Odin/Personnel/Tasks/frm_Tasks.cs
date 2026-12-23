@@ -1,15 +1,11 @@
 ﻿using Odin.Global_Classes;
 using System;
 using System.Data;
-using System.Data.SqlClient;
 using System.Drawing;
 using System.Windows.Forms;
 
 namespace Odin.Personnel.Tasks
 {
-    /// <summary>
-    /// Вкладка "Задачи": список задач с фильтрами, создание, открытие карточки.
-    /// </summary>
     public partial class frm_Tasks : BaseForm
     {
         public frm_Tasks()
@@ -24,7 +20,6 @@ namespace Odin.Personnel.Tasks
         Tasks_BLL BLL = new Tasks_BLL();
 
         int _UserId = 0;
-        bool _Loading = true;
 
         #endregion
 
@@ -72,7 +67,6 @@ namespace Odin.Personnel.Tasks
             AddColumn("cn_created", "createdate", "Created", 82, true, "dd.MM.yyyy");
             AddColumn("cn_due", "duedate", "Due", 82, true, "dd.MM.yyyy");
             AddColumn("cn_overdue", "isoverdue", "overdue", 40, false);
-            AddColumn("cn_iamassignee", "iamassignee", "iamassignee", 40, false);
             AddColumn("cn_control", "icontrol", "icontrol", 40, false);
         }
 
@@ -112,11 +106,7 @@ namespace Odin.Personnel.Tasks
 
         private int FilterState
         {
-            get
-            {
-                // 0 = All, 1..5 = статусы задачи, 6 = Overdue
-                return cmb_State.SelectedIndex < 0 ? 0 : cmb_State.SelectedIndex;
-            }
+            get { return cmb_State.SelectedIndex < 0 ? 0 : cmb_State.SelectedIndex; }
         }
 
         public void FillList()
@@ -126,17 +116,11 @@ namespace Odin.Personnel.Tasks
 
             try
             {
-                DataTable data = Tasks_BLL.GetTasks(_UserId, Scope, FilterState, txt_Search.Text.Trim(),
-                                                    dt_From.Value, dt_Till.Value);
-
-                gv_List.DataSource = data;
+                gv_List.DataSource = Tasks_BLL.GetTasks(_UserId, Scope, FilterState, txt_Search.Text.Trim(),
+                                                        dt_From.Value, dt_Till.Value);
                 SetCellsColor();
                 FillCounters();
                 UpdateButtons();
-            }
-            catch (SqlException ex)
-            {
-                Tasks_BLL.ShowError(this, ex);
             }
             catch (Exception ex)
             {
@@ -146,26 +130,20 @@ namespace Odin.Personnel.Tasks
 
         private void FillCounters()
         {
-            try
-            {
-                DataTable data = Tasks_BLL.GetCounters(_UserId);
-                if (data.Rows.Count == 0)
-                {
-                    lbl_Counters.Values.Text = string.Empty;
-                    return;
-                }
+            DataTable data = Tasks_BLL.GetCounters(_UserId);
 
-                DataRow dr = data.Rows[0];
-
-                lbl_Counters.Values.Text = "Assigned to me: " + Convert.ToInt32(dr["myopen"]) +
-                                           "   |   Set by me: " + Convert.ToInt32(dr["bymeopen"]) +
-                                           "   |   Waiting my approval: " + Convert.ToInt32(dr["toapprove"]) +
-                                           "   |   Overdue: " + Convert.ToInt32(dr["overdue"]);
-            }
-            catch
+            if (data.Rows.Count == 0)
             {
                 lbl_Counters.Values.Text = string.Empty;
+                return;
             }
+
+            DataRow dr = data.Rows[0];
+
+            lbl_Counters.Values.Text = "Assigned to me: " + dr["myopen"] +
+                                       "   |   Set by me: " + dr["bymeopen"] +
+                                       "   |   Waiting my approval: " + dr["toapprove"] +
+                                       "   |   Overdue: " + dr["overdue"];
         }
 
         private void SetCellsColor()
@@ -201,47 +179,31 @@ namespace Odin.Personnel.Tasks
 
         private void UpdateButtons()
         {
-            bool hasrow = gv_List.CurrentRow != null && gv_List.CurrentRow.Index >= 0;
+            bool hasrow = gv_List.CurrentRow != null;
+
             btn_Open.Enabled = hasrow;
-            btn_Delete.Enabled = hasrow && (ToInt(gv_List.CurrentRow.Cells["cn_control"].Value) == 1);
+            btn_Delete.Enabled = hasrow && ToInt(gv_List.CurrentRow.Cells["cn_control"].Value) == 1;
         }
 
         private static int ToInt(object value)
         {
-            if (value == null || value == DBNull.Value)
-                return 0;
-
-            try
-            {
-                return Convert.ToInt32(value);
-            }
-            catch
-            {
-                return 0;
-            }
+            return value == null || value == DBNull.Value ? 0 : Convert.ToInt32(value);
         }
 
         public int SelectedTaskId
         {
-            get
-            {
-                if (gv_List.CurrentRow == null)
-                    return 0;
-
-                return ToInt(gv_List.CurrentRow.Cells["cn_id"].Value);
-            }
+            get { return gv_List.CurrentRow == null ? 0 : ToInt(gv_List.CurrentRow.Cells["cn_id"].Value); }
         }
 
         private void OpenSelected()
         {
             int id = SelectedTaskId;
+
             if (id == 0)
                 return;
 
             using (var frm = new frm_TaskCard(id, _UserId))
-            {
                 frm.ShowDialog(this);
-            }
 
             FillList();
         }
@@ -255,13 +217,9 @@ namespace Odin.Personnel.Tasks
             _UserId = Tasks_BLL.GetCurrentUserId();
 
             if (_UserId == 0)
-            {
-                MessageBox.Show(this,
-                    "Cannot identify the current user: login '" + Environment.UserName +
-                    "' was not found in bas_users.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
+                MessageBox.Show(this, "Current user is not found in bas_users.", "Tasks",
+                                MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
-            _Loading = false;
             FillList();
         }
 
@@ -286,14 +244,12 @@ namespace Odin.Personnel.Tasks
 
         private void cmb_Scope_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (!_Loading)
-                FillList();
+            FillList();
         }
 
         private void cmb_State_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (!_Loading)
-                FillList();
+            FillList();
         }
 
         private void gv_List_SelectionChanged(object sender, EventArgs e)
@@ -324,22 +280,12 @@ namespace Odin.Personnel.Tasks
         private void btn_Delete_Click(object sender, EventArgs e)
         {
             int id = SelectedTaskId;
+
             if (id == 0)
                 return;
 
-            string no = string.Empty;
-            try
-            {
-                no = gv_List.CurrentRow.Cells["cn_taskno"].Value.ToString();
-            }
-            catch
-            {
-                no = id.ToString();
-            }
-
-            DialogResult res = MessageBox.Show(this, "Delete task " + no + "?", "Tasks",
-                                               MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (res != DialogResult.Yes)
+            if (MessageBox.Show(this, "Delete task " + gv_List.CurrentRow.Cells["cn_taskno"].Value + "?", "Tasks",
+                                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
             try
