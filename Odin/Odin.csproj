@@ -1523,6 +1523,25 @@
       <DependentUpon>frm_AddDayStuff.cs</DependentUpon>
     </Compile>
     <Compile Include="Personnel\Personnel_BLL.cs" />
+    <Compile Include="Personnel\Tasks\Tasks_BLL.cs" />
+    <Compile Include="Personnel\Tasks\frm_Tasks.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Personnel\Tasks\frm_Tasks.Designer.cs">
+      <DependentUpon>frm_Tasks.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Personnel\Tasks\frm_TaskEdit.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Personnel\Tasks\frm_TaskEdit.Designer.cs">
+      <DependentUpon>frm_TaskEdit.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Personnel\Tasks\frm_TaskCard.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Personnel\Tasks\frm_TaskCard.Designer.cs">
+      <DependentUpon>frm_TaskCard.cs</DependentUpon>
+    </Compile>
     <Compile Include="Planning\Controls\ctl_ArtTotals.cs">
       <SubType>UserControl</SubType>
     </Compile>
