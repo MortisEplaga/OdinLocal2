@@ -105,7 +105,9 @@ namespace Odin.Personnel.Tasks
 
             _Users = Tasks_BLL.GetUsers();
             _Users.Columns.Add("selected", typeof(bool));
-            _Users.Columns["selected"].DefaultValue = false;
+
+            foreach (DataRow dr in _Users.Rows)
+                dr["selected"] = false;
 
             gv_Users.EditMode = DataGridViewEditMode.EditOnEnter;
             gv_Users.DataSource = _Users;
