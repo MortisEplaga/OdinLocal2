@@ -35,6 +35,7 @@
             this.lbl_Due = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
             this.btn_Refresh = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             this.txt_Subject = new ComponentFactory.Krypton.Toolkit.KryptonTextBox();
+            this.txt_Description = new ComponentFactory.Krypton.Toolkit.KryptonTextBox();
             this.lbl_Author = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
             this.lbl_Controller = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
             this.lbl_Assignees = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
@@ -58,6 +59,7 @@
             this.pn_Comment = new ComponentFactory.Krypton.Toolkit.KryptonPanel();
             this.txt_Comment = new ComponentFactory.Krypton.Toolkit.KryptonTextBox();
             this.btn_AddComment = new ComponentFactory.Krypton.Toolkit.KryptonButton();
+            this.btn_EditComment = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             this.pn_Footer = new ComponentFactory.Krypton.Toolkit.KryptonPanel();
             this.btn_CancelTask = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             this.btn_Edit = new ComponentFactory.Krypton.Toolkit.KryptonButton();
@@ -88,6 +90,7 @@
             this.pn_Header.Controls.Add(this.lbl_Due);
             this.pn_Header.Controls.Add(this.btn_Refresh);
             this.pn_Header.Controls.Add(this.txt_Subject);
+            this.pn_Header.Controls.Add(this.txt_Description);
             this.pn_Header.Controls.Add(this.lbl_Author);
             this.pn_Header.Controls.Add(this.lbl_Controller);
             this.pn_Header.Controls.Add(this.lbl_Assignees);
@@ -95,7 +98,7 @@
             this.pn_Header.Location = new System.Drawing.Point(0, 0);
             this.pn_Header.Name = "pn_Header";
             this.pn_Header.PanelBackStyle = ComponentFactory.Krypton.Toolkit.PaletteBackStyle.HeaderPrimary;
-            this.pn_Header.Size = new System.Drawing.Size(1060, 104);
+            this.pn_Header.Size = new System.Drawing.Size(1060, 186);
             this.pn_Header.TabIndex = 0;
             // 
             // lbl_Number
@@ -151,9 +154,21 @@
             this.txt_Subject.Size = new System.Drawing.Size(1036, 23);
             this.txt_Subject.TabIndex = 5;
             // 
+            // txt_Description
+            // 
+            this.txt_Description.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.txt_Description.Location = new System.Drawing.Point(12, 72);
+            this.txt_Description.Multiline = true;
+            this.txt_Description.Name = "txt_Description";
+            this.txt_Description.ReadOnly = true;
+            this.txt_Description.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.txt_Description.Size = new System.Drawing.Size(1036, 80);
+            this.txt_Description.TabIndex = 6;
+            // 
             // lbl_Author
             // 
-            this.lbl_Author.Location = new System.Drawing.Point(12, 76);
+            this.lbl_Author.Location = new System.Drawing.Point(12, 158);
             this.lbl_Author.Name = "lbl_Author";
             this.lbl_Author.Size = new System.Drawing.Size(60, 20);
             this.lbl_Author.TabIndex = 6;
@@ -161,7 +176,7 @@
             // 
             // lbl_Controller
             // 
-            this.lbl_Controller.Location = new System.Drawing.Point(260, 76);
+            this.lbl_Controller.Location = new System.Drawing.Point(260, 158);
             this.lbl_Controller.Name = "lbl_Controller";
             this.lbl_Controller.Size = new System.Drawing.Size(60, 20);
             this.lbl_Controller.TabIndex = 7;
@@ -170,7 +185,7 @@
             // lbl_Assignees
             // 
             this.lbl_Assignees.AutoSize = false;
-            this.lbl_Assignees.Location = new System.Drawing.Point(520, 76);
+            this.lbl_Assignees.Location = new System.Drawing.Point(520, 158);
             this.lbl_Assignees.Name = "lbl_Assignees";
             this.lbl_Assignees.Size = new System.Drawing.Size(528, 20);
             this.lbl_Assignees.TabIndex = 8;
@@ -363,6 +378,7 @@
             this.gv_Comments.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.gv_Comments.Size = new System.Drawing.Size(1040, 100);
             this.gv_Comments.TabIndex = 1;
+            this.gv_Comments.SelectionChanged += new System.EventHandler(this.gv_Comments_SelectionChanged);
             // 
             // lbl_FeedHint
             // 
@@ -377,6 +393,7 @@
             // 
             this.pn_Comment.Controls.Add(this.txt_Comment);
             this.pn_Comment.Controls.Add(this.btn_AddComment);
+            this.pn_Comment.Controls.Add(this.btn_EditComment);
             this.pn_Comment.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pn_Comment.Location = new System.Drawing.Point(0, 135);
             this.pn_Comment.Name = "pn_Comment";
@@ -401,6 +418,16 @@
             this.btn_AddComment.TabIndex = 1;
             this.btn_AddComment.Values.Text = "Add comment";
             this.btn_AddComment.Click += new System.EventHandler(this.btn_AddComment_Click);
+            // 
+            // btn_EditComment
+            // 
+            this.btn_EditComment.Enabled = false;
+            this.btn_EditComment.Location = new System.Drawing.Point(918, 44);
+            this.btn_EditComment.Name = "btn_EditComment";
+            this.btn_EditComment.Size = new System.Drawing.Size(132, 30);
+            this.btn_EditComment.TabIndex = 2;
+            this.btn_EditComment.Values.Text = "Edit comment";
+            this.btn_EditComment.Click += new System.EventHandler(this.btn_EditComment_Click);
             // 
             // pn_Footer
             // 
@@ -489,6 +516,7 @@
         private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_Due;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_Refresh;
         private ComponentFactory.Krypton.Toolkit.KryptonTextBox txt_Subject;
+        private ComponentFactory.Krypton.Toolkit.KryptonTextBox txt_Description;
         private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_Author;
         private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_Controller;
         private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_Assignees;
@@ -512,6 +540,7 @@
         private ComponentFactory.Krypton.Toolkit.KryptonPanel pn_Comment;
         private ComponentFactory.Krypton.Toolkit.KryptonTextBox txt_Comment;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_AddComment;
+        private ComponentFactory.Krypton.Toolkit.KryptonButton btn_EditComment;
         private ComponentFactory.Krypton.Toolkit.KryptonPanel pn_Footer;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_CancelTask;
         private ComponentFactory.Krypton.Toolkit.KryptonButton btn_Edit;

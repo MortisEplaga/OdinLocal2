@@ -32,9 +32,14 @@ namespace Odin.Personnel.Tasks
         int _ControllerId = 0;
         int _StatusId = 0;
 
-        bool CanManage
+        bool IsAuthor
         {
-            get { return _UserId != 0 && (_AuthorId == _UserId || _ControllerId == _UserId); }
+            get { return _AuthorId == _UserId; }
+        }
+
+        bool IsController
+        {
+            get { return _ControllerId == _UserId; }
         }
 
         bool TaskOpen
@@ -68,6 +73,8 @@ namespace Odin.Personnel.Tasks
             AddColumn(gv_Comments, "cn_cm_user", "username", "User", 140, true, "");
             AddColumn(gv_Comments, "cn_cm_stage", "stagename", "Stage", 130, true, "");
             AddColumn(gv_Comments, "cn_cm_text", "comment", "Comment", 620, true, "");
+            AddColumn(gv_Comments, "cn_cm_id", "id", "id", 30, false, "");
+            AddColumn(gv_Comments, "cn_cm_userid", "userid", "userid", 30, false, "");
         }
 
         private static void AddColumn(DataGridView grid, string name, string prop, string header,
@@ -141,6 +148,7 @@ namespace Odin.Personnel.Tasks
                 : Convert.ToDateTime(dr["duedate"]).ToString("dd.MM.yyyy")) +
                 (ToInt(dr["isoverdue"]) == 1 ? "  (overdue)" : "");
             txt_Subject.Text = dr["subject"].ToString();
+            txt_Description.Text = dr["description"].ToString();
             lbl_Author.Values.Text = "Author: " + dr["author"];
             lbl_Controller.Values.Text = "Approves: " + dr["controller"];
             lbl_Assignees.Values.Text = "Assignees: " + dr["assignees"];
@@ -181,6 +189,13 @@ namespace Odin.Personnel.Tasks
         private void FillComments()
         {
             gv_Comments.DataSource = Tasks_BLL.GetComments(_TaskId);
+            UpdateCommentButtons();
+        }
+
+        private void UpdateCommentButtons()
+        {
+            btn_EditComment.Enabled = gv_Comments.CurrentRow != null &&
+                                      ToInt(gv_Comments.CurrentRow.Cells["cn_cm_userid"].Value) == _UserId;
         }
 
         private int SelectedStageId()
@@ -201,22 +216,23 @@ namespace Odin.Personnel.Tasks
         private void UpdateButtons()
         {
             int stageid = SelectedStageStatusId();
-            bool mine = SelectedStageAssigneeId() == _UserId;
-            bool manage = CanManage && TaskOpen;
+            bool assignee = _UserId != 0 && SelectedStageAssigneeId() == _UserId;
+            bool author = IsAuthor && TaskOpen;
+            bool controller = IsController && TaskOpen;
 
-            btn_Start.Enabled = TaskOpen && (stageid == StageState.New || stageid == StageState.Returned) && (mine || manage);
-            btn_Submit.Enabled = TaskOpen && stageid == StageState.InProgress && (mine || manage);
-            btn_Approve.Enabled = TaskOpen && stageid == StageState.OnApproval && CanManage;
-            btn_Return.Enabled = TaskOpen && (stageid == StageState.OnApproval || stageid == StageState.Approved) && CanManage;
+            btn_Start.Enabled = TaskOpen && assignee && (stageid == StageState.New || stageid == StageState.Returned);
+            btn_Submit.Enabled = TaskOpen && assignee && stageid == StageState.InProgress;
+            btn_Approve.Enabled = controller && stageid == StageState.OnApproval;
+            btn_Return.Enabled = controller && (stageid == StageState.OnApproval || stageid == StageState.Approved);
 
-            txt_StageName.Enabled = manage;
-            cmb_StageAssignee.Enabled = manage;
-            dt_StageDue.Enabled = manage;
-            btn_AddStage.Enabled = manage;
-            btn_DelStage.Enabled = manage && (stageid == StageState.New || stageid == StageState.Returned);
+            txt_StageName.Enabled = author;
+            cmb_StageAssignee.Enabled = author;
+            dt_StageDue.Enabled = author;
+            btn_AddStage.Enabled = author;
+            btn_DelStage.Enabled = author && (stageid == StageState.New || stageid == StageState.Returned);
 
-            btn_CancelTask.Enabled = manage;
-            btn_Edit.Enabled = manage;
+            btn_CancelTask.Enabled = author;
+            btn_Edit.Enabled = author;
         }
 
         private string AskComment(string caption, string prompt, bool required)
@@ -342,9 +358,18 @@ namespace Odin.Personnel.Tasks
                 return;
             }
 
+            int assigneeid = ToInt(cmb_StageAssignee.SelectedValue);
+
+            if (assigneeid == 0)
+            {
+                MessageBox.Show(this, "Choose the stage assignee.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                cmb_StageAssignee.Focus();
+                return;
+            }
+
             try
             {
-                BLL.AddStage(_TaskId, name, ToInt(cmb_StageAssignee.SelectedValue), dt_StageDue.Value, _UserId);
+                BLL.AddStage(_TaskId, name, assigneeid, dt_StageDue.Value, _UserId);
                 txt_StageName.Text = string.Empty;
                 dt_StageDue.Value = null;
                 FillAll();
@@ -394,6 +419,38 @@ namespace Odin.Personnel.Tasks
             {
                 BLL.AddComment(_TaskId, 0, _UserId, text);
                 txt_Comment.Text = string.Empty;
+                FillComments();
+            }
+            catch (Exception ex)
+            {
+                Tasks_BLL.ShowError(this, ex);
+            }
+        }
+
+        private void gv_Comments_SelectionChanged(object sender, EventArgs e)
+        {
+            UpdateCommentButtons();
+        }
+
+        private void btn_EditComment_Click(object sender, EventArgs e)
+        {
+            if (gv_Comments.CurrentRow == null)
+                return;
+
+            int id = ToInt(gv_Comments.CurrentRow.Cells["cn_cm_id"].Value);
+            string text = gv_Comments.CurrentRow.Cells["cn_cm_text"].Value.ToString();
+
+            if (Helper.InputBox("Edit comment", "Comment:", ref text) != DialogResult.OK)
+                return;
+
+            text = text.Trim();
+
+            if (text.Length == 0)
+                return;
+
+            try
+            {
+                BLL.EditComment(id, _UserId, text);
                 FillComments();
             }
             catch (Exception ex)

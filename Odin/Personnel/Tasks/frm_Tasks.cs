@@ -67,7 +67,7 @@ namespace Odin.Personnel.Tasks
             AddColumn("cn_created", "createdate", "Created", 82, true, "dd.MM.yyyy");
             AddColumn("cn_due", "duedate", "Due", 82, true, "dd.MM.yyyy");
             AddColumn("cn_overdue", "isoverdue", "overdue", 40, false);
-            AddColumn("cn_control", "icontrol", "icontrol", 40, false);
+            AddColumn("cn_owner", "isowner", "isowner", 40, false);
         }
 
         private void AddColumn(string name, string prop, string header, int width, bool visible, string format = "")
@@ -182,7 +182,7 @@ namespace Odin.Personnel.Tasks
             bool hasrow = gv_List.CurrentRow != null;
 
             btn_Open.Enabled = hasrow;
-            btn_Delete.Enabled = hasrow && ToInt(gv_List.CurrentRow.Cells["cn_control"].Value) == 1;
+            btn_Delete.Enabled = hasrow && ToInt(gv_List.CurrentRow.Cells["cn_owner"].Value) == 1;
         }
 
         private static int ToInt(object value)
