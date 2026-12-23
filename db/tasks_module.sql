@@ -203,8 +203,7 @@ BEGIN
            dbo.fn_TaskAssignees(r.id) AS assignees,
            CASE WHEN r.duedate IS NOT NULL AND r.canceldate IS NULL AND r.statusid <> 4 AND r.duedate < GETDATE()
                 THEN 1 ELSE 0 END AS isoverdue,
-           CASE WHEN r.authorid = @userid OR r.controllerid = @userid
-                THEN 1 ELSE 0 END AS icontrol
+           CASE WHEN r.authorid = @userid THEN 1 ELSE 0 END AS isowner
     FROM r
     JOIN TSK_PRIORITY p ON p.id = r.priorityid
     WHERE (
@@ -411,9 +410,9 @@ BEGIN
         RETURN;
     END;
 
-    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id AND (authorid = @userid OR controllerid = @userid))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id AND authorid = @userid)
     BEGIN
-        RAISERROR('Only the author or the approver can change the task.', 16, 1);
+        RAISERROR('Only the task creator can change the task.', 16, 1);
         RETURN;
     END;
 
@@ -446,9 +445,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id AND (authorid = @userid OR controllerid = @userid))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @id AND authorid = @userid)
     BEGIN
-        RAISERROR('Only the author or the approver can delete the task.', 16, 1);
+        RAISERROR('Only the task creator can delete the task.', 16, 1);
         RETURN;
     END;
 
@@ -489,10 +488,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND canceldate IS NULL
-                     AND (authorid = @by OR controllerid = @by))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND canceldate IS NULL AND authorid = @by)
     BEGIN
-        RAISERROR('Only the author or the approver can change the assignees.', 16, 1);
+        RAISERROR('Only the task creator can change the assignees.', 16, 1);
         RETURN;
     END;
 
@@ -512,9 +510,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @by OR controllerid = @by))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND authorid = @by)
     BEGIN
-        RAISERROR('Only the author or the approver can change the assignees.', 16, 1);
+        RAISERROR('Only the task creator can change the assignees.', 16, 1);
         RETURN;
     END;
 
@@ -569,10 +567,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND canceldate IS NULL
-                     AND (authorid = @userid OR controllerid = @userid))
+    IF NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND canceldate IS NULL AND authorid = @userid)
     BEGIN
-        RAISERROR('Only the author or the approver can change the stages.', 16, 1);
+        RAISERROR('Only the task creator can change the stages.', 16, 1);
         RETURN;
     END;
 
@@ -619,10 +616,9 @@ BEGIN
 
     IF @status = 2
     BEGIN
-        IF @statusid NOT IN (1, 5) OR (ISNULL(@assigneeid, 0) <> @userid
-           AND NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid)))
+        IF @statusid NOT IN (1, 5) OR ISNULL(@assigneeid, 0) <> @userid
         BEGIN
-            RAISERROR('This stage cannot be started by you.', 16, 1);
+            RAISERROR('Only the stage assignee can start this stage.', 16, 1);
             RETURN;
         END;
 
@@ -632,10 +628,9 @@ BEGIN
     END
     ELSE IF @status = 3
     BEGIN
-        IF @statusid <> 2 OR (ISNULL(@assigneeid, 0) <> @userid
-           AND NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid)))
+        IF @statusid <> 2 OR ISNULL(@assigneeid, 0) <> @userid
         BEGIN
-            RAISERROR('This stage cannot be submitted by you.', 16, 1);
+            RAISERROR('Only the stage assignee can submit this stage.', 16, 1);
             RETURN;
         END;
 
@@ -650,9 +645,9 @@ BEGIN
     ELSE IF @status = 4
     BEGIN
         IF @statusid <> 3
-           OR NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
+           OR NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND controllerid = @userid)
         BEGIN
-            RAISERROR('This stage cannot be approved by you.', 16, 1);
+            RAISERROR('Only the approver can approve this stage.', 16, 1);
             RETURN;
         END;
 
@@ -668,9 +663,9 @@ BEGIN
     ELSE IF @status = 5
     BEGIN
         IF @statusid NOT IN (3, 4) OR @comment IS NULL OR LTRIM(RTRIM(@comment)) = ''
-           OR NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND (authorid = @userid OR controllerid = @userid))
+           OR NOT EXISTS (SELECT 1 FROM TSK_TASKS WHERE id = @taskid AND controllerid = @userid)
         BEGIN
-            RAISERROR('This stage cannot be returned by you.', 16, 1);
+            RAISERROR('Only the approver can return this stage.', 16, 1);
             RETURN;
         END;
 
@@ -701,7 +696,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM TSK_STAGES g
                     JOIN TSK_TASKS t ON t.id = g.taskid
                    WHERE g.id = @id AND g.statusid IN (1, 5) AND t.canceldate IS NULL
-                     AND (t.authorid = @userid OR t.controllerid = @userid))
+                     AND t.authorid = @userid)
     BEGIN
         RAISERROR('This stage cannot be deleted.', 16, 1);
         RETURN;

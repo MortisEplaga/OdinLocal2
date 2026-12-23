@@ -32,9 +32,14 @@ namespace Odin.Personnel.Tasks
         int _ControllerId = 0;
         int _StatusId = 0;
 
-        bool CanManage
+        bool IsAuthor
         {
-            get { return _UserId != 0 && (_AuthorId == _UserId || _ControllerId == _UserId); }
+            get { return _AuthorId == _UserId; }
+        }
+
+        bool IsController
+        {
+            get { return _ControllerId == _UserId; }
         }
 
         bool TaskOpen
@@ -201,22 +206,23 @@ namespace Odin.Personnel.Tasks
         private void UpdateButtons()
         {
             int stageid = SelectedStageStatusId();
-            bool mine = SelectedStageAssigneeId() == _UserId;
-            bool manage = CanManage && TaskOpen;
+            bool assignee = _UserId != 0 && SelectedStageAssigneeId() == _UserId;
+            bool author = IsAuthor && TaskOpen;
+            bool controller = IsController && TaskOpen;
 
-            btn_Start.Enabled = TaskOpen && (stageid == StageState.New || stageid == StageState.Returned) && (mine || manage);
-            btn_Submit.Enabled = TaskOpen && stageid == StageState.InProgress && (mine || manage);
-            btn_Approve.Enabled = TaskOpen && stageid == StageState.OnApproval && CanManage;
-            btn_Return.Enabled = TaskOpen && (stageid == StageState.OnApproval || stageid == StageState.Approved) && CanManage;
+            btn_Start.Enabled = TaskOpen && assignee && (stageid == StageState.New || stageid == StageState.Returned);
+            btn_Submit.Enabled = TaskOpen && assignee && stageid == StageState.InProgress;
+            btn_Approve.Enabled = controller && stageid == StageState.OnApproval;
+            btn_Return.Enabled = controller && (stageid == StageState.OnApproval || stageid == StageState.Approved);
 
-            txt_StageName.Enabled = manage;
-            cmb_StageAssignee.Enabled = manage;
-            dt_StageDue.Enabled = manage;
-            btn_AddStage.Enabled = manage;
-            btn_DelStage.Enabled = manage && (stageid == StageState.New || stageid == StageState.Returned);
+            txt_StageName.Enabled = author;
+            cmb_StageAssignee.Enabled = author;
+            dt_StageDue.Enabled = author;
+            btn_AddStage.Enabled = author;
+            btn_DelStage.Enabled = author && (stageid == StageState.New || stageid == StageState.Returned);
 
-            btn_CancelTask.Enabled = manage;
-            btn_Edit.Enabled = manage;
+            btn_CancelTask.Enabled = author;
+            btn_Edit.Enabled = author;
         }
 
         private string AskComment(string caption, string prompt, bool required)
@@ -342,9 +348,18 @@ namespace Odin.Personnel.Tasks
                 return;
             }
 
+            int assigneeid = ToInt(cmb_StageAssignee.SelectedValue);
+
+            if (assigneeid == 0)
+            {
+                MessageBox.Show(this, "Choose the stage assignee.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                cmb_StageAssignee.Focus();
+                return;
+            }
+
             try
             {
-                BLL.AddStage(_TaskId, name, ToInt(cmb_StageAssignee.SelectedValue), dt_StageDue.Value, _UserId);
+                BLL.AddStage(_TaskId, name, assigneeid, dt_StageDue.Value, _UserId);
                 txt_StageName.Text = string.Empty;
                 dt_StageDue.Value = null;
                 FillAll();

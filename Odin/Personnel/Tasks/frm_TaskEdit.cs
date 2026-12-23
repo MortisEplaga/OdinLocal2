@@ -354,6 +354,13 @@ namespace Odin.Personnel.Tasks
 
             int assigneeid = ToInt(cmb_StageAssignee.SelectedValue);
 
+            if (assigneeid == 0)
+            {
+                MessageBox.Show(this, "Choose the stage assignee.", "Tasks", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                cmb_StageAssignee.Focus();
+                return;
+            }
+
             AddStageRow(0, _Stages.Rows.Count + 1, name, assigneeid, dt_StageDue.Value,
                         StageState.New, "New");
 
@@ -430,8 +437,17 @@ namespace Odin.Personnel.Tasks
                 return;
             }
 
-            int priorityid = ToInt(cmb_Priority.SelectedValue);
             int controllerid = ToInt(cmb_Controller.SelectedValue);
+
+            if (controllerid == 0)
+            {
+                MessageBox.Show(this, "Choose who approves the task.", "Tasks",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+                cmb_Controller.Focus();
+                return;
+            }
+
+            int priorityid = ToInt(cmb_Priority.SelectedValue);
 
             try
             {
