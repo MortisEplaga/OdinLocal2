@@ -116,9 +116,67 @@ namespace Odin.Personnel.Tasks
             cmb_Controller.DisplayMember = "username";
             cmb_Controller.ValueMember = "id";
 
-            cmb_StageAssignee.DataSource = UsersForCombo();
+            DataTable depts = Tasks_BLL.GetDepartments();
+            DataRow none = depts.NewRow();
+            none["id"] = 0;
+            none["department"] = "(department)";
+            depts.Rows.InsertAt(none, 0);
+
+            cmb_Dept.DisplayMember = "department";
+            cmb_Dept.ValueMember = "id";
+            cmb_Dept.DataSource = depts;
+
+            RefreshStageAssignees();
+        }
+
+        private void RefreshStageAssignees()
+        {
+            int previd = cmb_StageAssignee.SelectedValue == null ? 0 : ToInt(cmb_StageAssignee.SelectedValue);
+
+            var users = new DataTable();
+            users.Columns.Add("id", typeof(int));
+            users.Columns.Add("username", typeof(string));
+
+            DataRow none = users.NewRow();
+            none["id"] = 0;
+            none["username"] = string.Empty;
+            users.Rows.Add(none);
+
+            foreach (DataRow dr in _Users.Rows)
+            {
+                if (!Convert.ToBoolean(dr["selected"]))
+                    continue;
+
+                DataRow row = users.NewRow();
+                row["id"] = dr["id"];
+                row["username"] = dr["username"];
+                users.Rows.Add(row);
+            }
+
             cmb_StageAssignee.DisplayMember = "username";
             cmb_StageAssignee.ValueMember = "id";
+            cmb_StageAssignee.DataSource = users;
+            cmb_StageAssignee.SelectedValue = previd;
+
+            if (cmb_StageAssignee.SelectedValue == null)
+                cmb_StageAssignee.SelectedIndex = 0;
+        }
+
+        private void CheckDepartmentUsers()
+        {
+            int deptid = cmb_Dept.SelectedValue == null ? 0 : ToInt(cmb_Dept.SelectedValue);
+
+            if (deptid == 0)
+                return;
+
+            foreach (DataRow dr in _Users.Rows)
+            {
+                if (ToInt(dr["deptid"]) == deptid)
+                    dr["selected"] = true;
+            }
+
+            UpdateAssigneesLabel();
+            RefreshStageAssignees();
         }
 
         private static DataTable UsersForCombo()
@@ -176,6 +234,7 @@ namespace Odin.Personnel.Tasks
                 dr["selected"] = list.Contains(ToInt(dr["id"]));
 
             UpdateAssigneesLabel();
+            RefreshStageAssignees();
         }
 
         private void UpdateAssigneesLabel()
@@ -274,6 +333,12 @@ namespace Odin.Personnel.Tasks
                 gv_Users.CommitEdit(DataGridViewDataErrorContexts.Commit);
 
             UpdateAssigneesLabel();
+            RefreshStageAssignees();
+        }
+
+        private void cmb_Dept_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            CheckDepartmentUsers();
         }
 
         private void btn_AddStage_Click(object sender, EventArgs e)

@@ -88,16 +88,16 @@ namespace Odin.Personnel.Tasks
 
         private void LoadStageAssignees()
         {
-            DataTable users = Tasks_BLL.GetUsers();
+            DataTable users = Tasks_BLL.GetAssignees(_TaskId);
             DataRow blank = users.NewRow();
-            blank["id"] = 0;
+            blank["userid"] = 0;
             blank["username"] = string.Empty;
             blank["userlogin"] = string.Empty;
             users.Rows.InsertAt(blank, 0);
 
-            cmb_StageAssignee.DataSource = users;
             cmb_StageAssignee.DisplayMember = "username";
-            cmb_StageAssignee.ValueMember = "id";
+            cmb_StageAssignee.ValueMember = "userid";
+            cmb_StageAssignee.DataSource = users;
         }
 
         #endregion
@@ -114,6 +114,7 @@ namespace Odin.Personnel.Tasks
             try
             {
                 FillHeader();
+                LoadStageAssignees();
                 FillStages();
                 FillComments();
             }
@@ -252,7 +253,6 @@ namespace Odin.Personnel.Tasks
 
         private void frm_TaskCard_Load(object sender, EventArgs e)
         {
-            LoadStageAssignees();
             FillAll();
             UpdateButtons();
         }
