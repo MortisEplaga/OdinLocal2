@@ -38,9 +38,17 @@ namespace Odin.Personnel.Tasks
         {
             return Helper.QueryDT("select u.id, " +
                                   "       isnull(nullif(u.shortname, ''), isnull(u.name, '') + ' ' + isnull(u.surname, '')) as username, " +
-                                  "       isnull(u.userlogin, '') as userlogin " +
+                                  "       isnull(u.userlogin, '') as userlogin, " +
+                                  "       isnull(u.deptid, 0) as deptid, " +
+                                  "       isnull(d.department, '') as department " +
                                   "from bas_users u " +
+                                  "left join bas_departments d on d.id = u.deptid " +
                                   "order by u.surname, u.name");
+        }
+
+        public static DataTable GetDepartments()
+        {
+            return Helper.QueryDT("select id, department from bas_departments order by department");
         }
 
         public static DataTable GetPriorities()

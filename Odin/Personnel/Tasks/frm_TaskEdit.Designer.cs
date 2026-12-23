@@ -42,6 +42,7 @@
             this.pn_Assignees = new ComponentFactory.Krypton.Toolkit.KryptonPanel();
             this.lbl_Assignees = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
             this.txt_UserFilter = new ComponentFactory.Krypton.Toolkit.KryptonTextBox();
+            this.cmb_Dept = new ComponentFactory.Krypton.Toolkit.KryptonComboBox();
             this.gv_Users = new ComponentFactory.Krypton.Toolkit.KryptonDataGridView();
             this.pn_Stages = new ComponentFactory.Krypton.Toolkit.KryptonPanel();
             this.lbl_Stages = new ComponentFactory.Krypton.Toolkit.KryptonLabel();
@@ -177,6 +178,7 @@
             // 
             this.pn_Assignees.Controls.Add(this.lbl_Assignees);
             this.pn_Assignees.Controls.Add(this.txt_UserFilter);
+            this.pn_Assignees.Controls.Add(this.cmb_Dept);
             this.pn_Assignees.Controls.Add(this.gv_Users);
             this.pn_Assignees.Dock = System.Windows.Forms.DockStyle.Left;
             this.pn_Assignees.Location = new System.Drawing.Point(0, 176);
@@ -201,6 +203,15 @@
             this.txt_UserFilter.TabIndex = 1;
             this.txt_UserFilter.TextChanged += new System.EventHandler(this.txt_UserFilter_TextChanged);
             // 
+            // cmb_Dept
+            // 
+            this.cmb_Dept.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Dept.Location = new System.Drawing.Point(10, 64);
+            this.cmb_Dept.Name = "cmb_Dept";
+            this.cmb_Dept.Size = new System.Drawing.Size(280, 21);
+            this.cmb_Dept.TabIndex = 2;
+            this.cmb_Dept.SelectedIndexChanged += new System.EventHandler(this.cmb_Dept_SelectedIndexChanged);
+            // 
             // gv_Users
             // 
             this.gv_Users.AllowUserToAddRows = false;
@@ -208,12 +219,12 @@
             this.gv_Users.AllowUserToResizeRows = false;
             this.gv_Users.AutoGenerateColumns = false;
             this.gv_Users.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            this.gv_Users.Location = new System.Drawing.Point(10, 66);
+            this.gv_Users.Location = new System.Drawing.Point(10, 96);
             this.gv_Users.Name = "gv_Users";
             this.gv_Users.RowHeadersWidth = 18;
             this.gv_Users.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.gv_Users.Size = new System.Drawing.Size(280, 390);
-            this.gv_Users.TabIndex = 2;
+            this.gv_Users.Size = new System.Drawing.Size(280, 360);
+            this.gv_Users.TabIndex = 3;
             this.gv_Users.CurrentCellDirtyStateChanged += new System.EventHandler(this.gv_Users_CurrentCellDirtyStateChanged);
             // 
             // pn_Stages
@@ -429,6 +440,7 @@
         private ComponentFactory.Krypton.Toolkit.KryptonPanel pn_Assignees;
         private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_Assignees;
         private ComponentFactory.Krypton.Toolkit.KryptonTextBox txt_UserFilter;
+        private ComponentFactory.Krypton.Toolkit.KryptonComboBox cmb_Dept;
         private ComponentFactory.Krypton.Toolkit.KryptonDataGridView gv_Users;
         private ComponentFactory.Krypton.Toolkit.KryptonPanel pn_Stages;
         private ComponentFactory.Krypton.Toolkit.KryptonLabel lbl_Stages;
