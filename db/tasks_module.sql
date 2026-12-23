@@ -755,3 +755,26 @@ BEGIN
     VALUES (@taskid, NULLIF(@stageid, 0), @userid, @comment);
 END;
 GO
+
+IF OBJECT_ID('sp_TaskCommentEdit','P') IS NOT NULL
+    DROP PROCEDURE sp_TaskCommentEdit;
+GO
+CREATE PROCEDURE sp_TaskCommentEdit
+    @id      int,
+    @userid  int,
+    @comment nvarchar(max)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM TSK_COMMENTS WHERE id = @id AND userid = @userid)
+    BEGIN
+        RAISERROR('Only the comment author can change the comment.', 16, 1);
+        RETURN;
+    END;
+
+    UPDATE TSK_COMMENTS
+       SET comment = @comment
+     WHERE id = @id;
+END;
+GO

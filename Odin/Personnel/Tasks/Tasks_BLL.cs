@@ -225,6 +225,14 @@ namespace Odin.Personnel.Tasks
                 Param("@comment", SqlDbType.NVarChar, comment));
         }
 
+        public void EditComment(int id, int userid, string comment)
+        {
+            Helper.ExecuteSP("sp_TaskCommentEdit",
+                Param("@id", SqlDbType.Int, id),
+                Param("@userid", SqlDbType.Int, userid),
+                Param("@comment", SqlDbType.NVarChar, comment));
+        }
+
         private static SqlParameter Param(string name, SqlDbType type, object value)
         {
             var p = new SqlParameter(name, type);

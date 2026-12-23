@@ -73,6 +73,8 @@ namespace Odin.Personnel.Tasks
             AddColumn(gv_Comments, "cn_cm_user", "username", "User", 140, true, "");
             AddColumn(gv_Comments, "cn_cm_stage", "stagename", "Stage", 130, true, "");
             AddColumn(gv_Comments, "cn_cm_text", "comment", "Comment", 620, true, "");
+            AddColumn(gv_Comments, "cn_cm_id", "id", "id", 30, false, "");
+            AddColumn(gv_Comments, "cn_cm_userid", "userid", "userid", 30, false, "");
         }
 
         private static void AddColumn(DataGridView grid, string name, string prop, string header,
@@ -146,6 +148,7 @@ namespace Odin.Personnel.Tasks
                 : Convert.ToDateTime(dr["duedate"]).ToString("dd.MM.yyyy")) +
                 (ToInt(dr["isoverdue"]) == 1 ? "  (overdue)" : "");
             txt_Subject.Text = dr["subject"].ToString();
+            txt_Description.Text = dr["description"].ToString();
             lbl_Author.Values.Text = "Author: " + dr["author"];
             lbl_Controller.Values.Text = "Approves: " + dr["controller"];
             lbl_Assignees.Values.Text = "Assignees: " + dr["assignees"];
@@ -186,6 +189,13 @@ namespace Odin.Personnel.Tasks
         private void FillComments()
         {
             gv_Comments.DataSource = Tasks_BLL.GetComments(_TaskId);
+            UpdateCommentButtons();
+        }
+
+        private void UpdateCommentButtons()
+        {
+            btn_EditComment.Enabled = gv_Comments.CurrentRow != null &&
+                                      ToInt(gv_Comments.CurrentRow.Cells["cn_cm_userid"].Value) == _UserId;
         }
 
         private int SelectedStageId()
@@ -409,6 +419,38 @@ namespace Odin.Personnel.Tasks
             {
                 BLL.AddComment(_TaskId, 0, _UserId, text);
                 txt_Comment.Text = string.Empty;
+                FillComments();
+            }
+            catch (Exception ex)
+            {
+                Tasks_BLL.ShowError(this, ex);
+            }
+        }
+
+        private void gv_Comments_SelectionChanged(object sender, EventArgs e)
+        {
+            UpdateCommentButtons();
+        }
+
+        private void btn_EditComment_Click(object sender, EventArgs e)
+        {
+            if (gv_Comments.CurrentRow == null)
+                return;
+
+            int id = ToInt(gv_Comments.CurrentRow.Cells["cn_cm_id"].Value);
+            string text = gv_Comments.CurrentRow.Cells["cn_cm_text"].Value.ToString();
+
+            if (Helper.InputBox("Edit comment", "Comment:", ref text) != DialogResult.OK)
+                return;
+
+            text = text.Trim();
+
+            if (text.Length == 0)
+                return;
+
+            try
+            {
+                BLL.EditComment(id, _UserId, text);
                 FillComments();
             }
             catch (Exception ex)
