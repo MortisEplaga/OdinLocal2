@@ -62,14 +62,18 @@
             this.btn_Cancel = new ComponentFactory.Krypton.Toolkit.KryptonButton();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Top)).BeginInit();
             this.pn_Top.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_Priority)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_Controller)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Assignees)).BeginInit();
             this.pn_Assignees.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_Dept)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.gv_Users)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Stages)).BeginInit();
             this.pn_Stages.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.gv_Stages)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pn_AddStage)).BeginInit();
             this.pn_AddStage.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_StageAssignee)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pn_Bottom)).BeginInit();
             this.pn_Bottom.SuspendLayout();
             this.SuspendLayout();
@@ -97,15 +101,15 @@
             // 
             this.lbl_Subject.Location = new System.Drawing.Point(12, 18);
             this.lbl_Subject.Name = "lbl_Subject";
-            this.lbl_Subject.Size = new System.Drawing.Size(52, 20);
+            this.lbl_Subject.Size = new System.Drawing.Size(53, 20);
             this.lbl_Subject.TabIndex = 0;
             this.lbl_Subject.Values.Text = "Subject:";
             // 
             // txt_Subject
             // 
-            this.txt_Subject.Location = new System.Drawing.Point(80, 14);
+            this.txt_Subject.Location = new System.Drawing.Point(93, 14);
             this.txt_Subject.Name = "txt_Subject";
-            this.txt_Subject.Size = new System.Drawing.Size(700, 23);
+            this.txt_Subject.Size = new System.Drawing.Size(795, 23);
             this.txt_Subject.TabIndex = 1;
             // 
             // lbl_Priority
@@ -119,23 +123,25 @@
             // cmb_Priority
             // 
             this.cmb_Priority.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmb_Priority.Location = new System.Drawing.Point(80, 50);
+            this.cmb_Priority.DropDownWidth = 150;
+            this.cmb_Priority.Location = new System.Drawing.Point(93, 53);
             this.cmb_Priority.Name = "cmb_Priority";
             this.cmb_Priority.Size = new System.Drawing.Size(150, 21);
             this.cmb_Priority.TabIndex = 3;
             // 
             // lbl_Due
             // 
-            this.lbl_Due.Location = new System.Drawing.Point(250, 54);
+            this.lbl_Due.Location = new System.Drawing.Point(263, 57);
             this.lbl_Due.Name = "lbl_Due";
-            this.lbl_Due.Size = new System.Drawing.Size(58, 20);
+            this.lbl_Due.Size = new System.Drawing.Size(63, 20);
             this.lbl_Due.TabIndex = 4;
             this.lbl_Due.Values.Text = "Due date:";
             // 
             // dt_Due
             // 
+            this.dt_Due.CustomFormat = null;
             this.dt_Due.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            this.dt_Due.Location = new System.Drawing.Point(318, 50);
+            this.dt_Due.Location = new System.Drawing.Point(331, 53);
             this.dt_Due.Name = "dt_Due";
             this.dt_Due.NullValue = " ";
             this.dt_Due.Size = new System.Drawing.Size(120, 21);
@@ -143,16 +149,17 @@
             // 
             // lbl_Controller
             // 
-            this.lbl_Controller.Location = new System.Drawing.Point(460, 54);
+            this.lbl_Controller.Location = new System.Drawing.Point(473, 57);
             this.lbl_Controller.Name = "lbl_Controller";
-            this.lbl_Controller.Size = new System.Drawing.Size(62, 20);
+            this.lbl_Controller.Size = new System.Drawing.Size(65, 20);
             this.lbl_Controller.TabIndex = 6;
             this.lbl_Controller.Values.Text = "Approves:";
             // 
             // cmb_Controller
             // 
             this.cmb_Controller.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmb_Controller.Location = new System.Drawing.Point(530, 50);
+            this.cmb_Controller.DropDownWidth = 250;
+            this.cmb_Controller.Location = new System.Drawing.Point(543, 53);
             this.cmb_Controller.Name = "cmb_Controller";
             this.cmb_Controller.Size = new System.Drawing.Size(250, 21);
             this.cmb_Controller.TabIndex = 7;
@@ -161,17 +168,17 @@
             // 
             this.lbl_Description.Location = new System.Drawing.Point(12, 92);
             this.lbl_Description.Name = "lbl_Description";
-            this.lbl_Description.Size = new System.Drawing.Size(70, 20);
+            this.lbl_Description.Size = new System.Drawing.Size(75, 20);
             this.lbl_Description.TabIndex = 8;
             this.lbl_Description.Values.Text = "Description:";
             // 
             // txt_Description
             // 
-            this.txt_Description.Location = new System.Drawing.Point(80, 88);
+            this.txt_Description.Location = new System.Drawing.Point(93, 88);
             this.txt_Description.Multiline = true;
             this.txt_Description.Name = "txt_Description";
             this.txt_Description.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txt_Description.Size = new System.Drawing.Size(700, 76);
+            this.txt_Description.Size = new System.Drawing.Size(795, 76);
             this.txt_Description.TabIndex = 9;
             // 
             // pn_Assignees
@@ -191,7 +198,7 @@
             this.lbl_Assignees.LabelStyle = ComponentFactory.Krypton.Toolkit.LabelStyle.BoldPanel;
             this.lbl_Assignees.Location = new System.Drawing.Point(10, 10);
             this.lbl_Assignees.Name = "lbl_Assignees";
-            this.lbl_Assignees.Size = new System.Drawing.Size(150, 20);
+            this.lbl_Assignees.Size = new System.Drawing.Size(154, 20);
             this.lbl_Assignees.TabIndex = 0;
             this.lbl_Assignees.Values.Text = "Assignees (check to add)";
             // 
@@ -206,6 +213,7 @@
             // cmb_Dept
             // 
             this.cmb_Dept.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Dept.DropDownWidth = 280;
             this.cmb_Dept.Location = new System.Drawing.Point(10, 64);
             this.cmb_Dept.Name = "cmb_Dept";
             this.cmb_Dept.Size = new System.Drawing.Size(280, 21);
@@ -217,7 +225,6 @@
             this.gv_Users.AllowUserToAddRows = false;
             this.gv_Users.AllowUserToDeleteRows = false;
             this.gv_Users.AllowUserToResizeRows = false;
-            this.gv_Users.AutoGenerateColumns = false;
             this.gv_Users.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.gv_Users.Location = new System.Drawing.Point(10, 96);
             this.gv_Users.Name = "gv_Users";
@@ -243,7 +250,7 @@
             this.lbl_Stages.LabelStyle = ComponentFactory.Krypton.Toolkit.LabelStyle.BoldPanel;
             this.lbl_Stages.Location = new System.Drawing.Point(10, 10);
             this.lbl_Stages.Name = "lbl_Stages";
-            this.lbl_Stages.Size = new System.Drawing.Size(300, 20);
+            this.lbl_Stages.Size = new System.Drawing.Size(268, 20);
             this.lbl_Stages.TabIndex = 0;
             this.lbl_Stages.Values.Text = "Stages (the task is closed through its stages)";
             // 
@@ -252,7 +259,6 @@
             this.gv_Stages.AllowUserToAddRows = false;
             this.gv_Stages.AllowUserToDeleteRows = false;
             this.gv_Stages.AllowUserToResizeRows = false;
-            this.gv_Stages.AutoGenerateColumns = false;
             this.gv_Stages.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.gv_Stages.Location = new System.Drawing.Point(10, 36);
             this.gv_Stages.MultiSelect = false;
@@ -290,14 +296,14 @@
             // 
             // txt_StageName
             // 
-            this.txt_StageName.Location = new System.Drawing.Point(58, 10);
+            this.txt_StageName.Location = new System.Drawing.Point(58, 11);
             this.txt_StageName.Name = "txt_StageName";
             this.txt_StageName.Size = new System.Drawing.Size(220, 23);
             this.txt_StageName.TabIndex = 1;
             // 
             // lbl_StageAssignee
             // 
-            this.lbl_StageAssignee.Location = new System.Drawing.Point(288, 14);
+            this.lbl_StageAssignee.Location = new System.Drawing.Point(321, 14);
             this.lbl_StageAssignee.Name = "lbl_StageAssignee";
             this.lbl_StageAssignee.Size = new System.Drawing.Size(62, 20);
             this.lbl_StageAssignee.TabIndex = 2;
@@ -306,7 +312,8 @@
             // cmb_StageAssignee
             // 
             this.cmb_StageAssignee.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmb_StageAssignee.Location = new System.Drawing.Point(356, 10);
+            this.cmb_StageAssignee.DropDownWidth = 200;
+            this.cmb_StageAssignee.Location = new System.Drawing.Point(390, 13);
             this.cmb_StageAssignee.Name = "cmb_StageAssignee";
             this.cmb_StageAssignee.Size = new System.Drawing.Size(200, 21);
             this.cmb_StageAssignee.TabIndex = 3;
@@ -315,12 +322,13 @@
             // 
             this.lbl_StageDue.Location = new System.Drawing.Point(8, 54);
             this.lbl_StageDue.Name = "lbl_StageDue";
-            this.lbl_StageDue.Size = new System.Drawing.Size(34, 20);
+            this.lbl_StageDue.Size = new System.Drawing.Size(35, 20);
             this.lbl_StageDue.TabIndex = 4;
             this.lbl_StageDue.Values.Text = "Due:";
             // 
             // dt_StageDue
             // 
+            this.dt_StageDue.CustomFormat = null;
             this.dt_StageDue.Format = System.Windows.Forms.DateTimePickerFormat.Short;
             this.dt_StageDue.Location = new System.Drawing.Point(58, 50);
             this.dt_StageDue.Name = "dt_StageDue";
@@ -330,7 +338,7 @@
             // 
             // btn_AddStage
             // 
-            this.btn_AddStage.Location = new System.Drawing.Point(288, 46);
+            this.btn_AddStage.Location = new System.Drawing.Point(362, 48);
             this.btn_AddStage.Name = "btn_AddStage";
             this.btn_AddStage.Size = new System.Drawing.Size(100, 30);
             this.btn_AddStage.TabIndex = 6;
@@ -339,7 +347,7 @@
             // 
             // btn_DelStage
             // 
-            this.btn_DelStage.Location = new System.Drawing.Point(396, 46);
+            this.btn_DelStage.Location = new System.Drawing.Point(470, 48);
             this.btn_DelStage.Name = "btn_DelStage";
             this.btn_DelStage.Size = new System.Drawing.Size(120, 30);
             this.btn_DelStage.TabIndex = 7;
@@ -362,7 +370,7 @@
             // 
             this.lbl_Info.Location = new System.Drawing.Point(12, 20);
             this.lbl_Info.Name = "lbl_Info";
-            this.lbl_Info.Size = new System.Drawing.Size(3, 2);
+            this.lbl_Info.Size = new System.Drawing.Size(6, 2);
             this.lbl_Info.TabIndex = 0;
             this.lbl_Info.Values.Text = "";
             // 
@@ -403,25 +411,29 @@
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Task";
             this.Load += new System.EventHandler(this.frm_TaskEdit_Load);
+            ((System.ComponentModel.ISupportInitialize)(this.pn_Top)).EndInit();
             this.pn_Top.ResumeLayout(false);
             this.pn_Top.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_Priority)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_Controller)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.pn_Assignees)).EndInit();
             this.pn_Assignees.ResumeLayout(false);
             this.pn_Assignees.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_Dept)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.gv_Users)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.pn_Stages)).EndInit();
             this.pn_Stages.ResumeLayout(false);
             this.pn_Stages.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.gv_Stages)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.pn_AddStage)).EndInit();
             this.pn_AddStage.ResumeLayout(false);
             this.pn_AddStage.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.cmb_StageAssignee)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.pn_Bottom)).EndInit();
             this.pn_Bottom.ResumeLayout(false);
             this.pn_Bottom.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pn_Top)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pn_Assignees)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pn_Stages)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pn_AddStage)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pn_Bottom)).EndInit();
             this.ResumeLayout(false);
-            this.PerformLayout();
+
         }
 
         #endregion

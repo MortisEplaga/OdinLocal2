@@ -4081,6 +4081,9 @@
     <EmbeddedResource Include="Personnel\frm_AddDayStuff.resx">
       <DependentUpon>frm_AddDayStuff.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Personnel\Tasks\frm_TaskEdit.resx">
+      <DependentUpon>frm_TaskEdit.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Planning\Controls\ctl_ArtTotals.resx">
       <DependentUpon>ctl_ArtTotals.cs</DependentUpon>
     </EmbeddedResource>
